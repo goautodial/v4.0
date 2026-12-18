@@ -12,6 +12,7 @@ declare(strict_types=1);
  * @param campaign_id
  */
 
+// Security issue #10094 reported by Muhammad Subhan: https://goautodial.org/issues/10094
 require_once(__DIR__ . '/SessionHandler.php');
 $session_class = new \creamy\SessionHandler();
 

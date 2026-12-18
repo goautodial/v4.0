@@ -35,6 +35,9 @@
 	$api = \creamy\APIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
+	if (empty($_SESSION['issue10091_csrf'])) {
+		$_SESSION['issue10091_csrf'] = bin2hex(random_bytes(32));
+	}
 
 	//proper user redirects
 	if($user->getUserRole() != CRM_DEFAULTS_USER_ROLE_ADMIN){
@@ -260,6 +263,7 @@
 	<div class="col-lg-3" id="list_sidebar">
 	<h3 class="m0 pb-lg"><?php $lh->translateText("upload_import"); ?></h3>
 		<form action="./php/AddLoadLeads.php" method="POST" enctype="multipart/form-data" id="upload_form" name="upload_form">
+					<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['issue10091_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 			<input type="hidden" name="log_user" value="<?=$_SESSION['user']?>" />
 			<input type="hidden" name="log_group" value="<?=$_SESSION['usergroup']?>" />
 			<div class="form-group">
@@ -813,7 +817,8 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 									url: "./php/DeleteList.php",
 									type: 'POST',
 									data: {
-										listid: listid
+										listid: listid,
+																				csrf_token: <?= json_encode($_SESSION['issue10091_csrf']) ?>
 									},
 									success: function(data) {
 									console.log(data);
@@ -854,7 +859,8 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 									url: "./php/DeleteList.php",
 									type: 'POST',
 									data: {
-										listid: arr
+										listid: arr,
+																				csrf_token: <?= json_encode($_SESSION['issue10091_csrf']) ?>
 									},
 									success: function(data) {
 									console.log(data);

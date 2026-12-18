@@ -5,6 +5,7 @@
  * @copyright 	Copyright (c) 2018 GOautodial Inc.
  * @author     	Alexander Jim H. Abenoja
  * @author		Demian Lizandro A. Biscocho
+ * Security issue #10091 reported by Muhammad Subhan: https://goautodial.org/issues/10091
  *
  * @par <b>License</b>:
  *  This program is free software: you can redistribute it and/or modify
@@ -20,6 +21,10 @@
  *  You should have received a copy of the GNU Affero General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 **/
+
+	function editContactEscape($value) {
+		return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	}
 
 	require_once('./php/UIHandler.php');
 	require_once('./php/APIHandler.php');
@@ -171,13 +176,13 @@
 					<div class="card-heading bg-inverse">
 							<div class="row">
 								<div class="col-md-2 text-center visible-md visible-lg">
-									<?php echo $ui->getVueAvatar($fullname, null, 96);?>
+									<?php echo $ui->getVueAvatar(editContactEscape($fullname), null, 96);?>
 								</div>
 								<div class="col-md-10">
 									<div class="row">
 										<div class="col-md-6">
 											<h4><span id="heading_full_name"></span></h4>
-											<small class="ng-binding animated fadeInUpShort"><?php echo $phone_number;?></small>
+											<small class="ng-binding animated fadeInUpShort"><?php echo editContactEscape($phone_number ?? ''); ?></small>
 										</div>
 										<p class="ng-binding animated fadeInUpShort"><span id="cust_number"></span></p>
 									</div>
@@ -246,13 +251,13 @@
 															echo '
 																<tr>
 																	<td><small>'.date('M. d, Y h:i A', strtotime($output->calls->call_date[$i])).'</small></td>
-																	<td><small>'.$output->calls->length_in_sec[$i].'</small></td>
-																	<td><small>'.$output->calls->status[$i].'</small></td>
-																	<td><small>'.$output->calls->user[$i].'</small></td>
-																	<td><small>'.$output->calls->campaign_id[$i].'</small></td>
-																	<td><small>'.$output->calls->list_id[$i].'</small></td>
-																	<td><small>'.$output->calls->term_reason[$i].'</small></td>
-																	<td><small>'.$output->calls->phone_number[$i].'</small></td>
+																	<td><small>'.editContactEscape($output->calls->length_in_sec[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->calls->status[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->calls->user[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->calls->campaign_id[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->calls->list_id[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->calls->term_reason[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->calls->phone_number[$i]).'</small></td>
 																</tr>
 															';
 														}
@@ -286,13 +291,13 @@
 															echo '
 																<tr>
 																	<td><small>'.date('M. d, Y h:i A', strtotime($output->closerlog->call_date[$i])).'</small></td>
-																	<td><small>'.$output->closerlog->length_in_sec[$i].'</small></td>
-																	<td><small>'.$output->closerlog->status[$i].'</small></td>
-																	<td><small>'.$output->closerlog->user[$i].'</small></td>
-																	<td><small>'.$output->closerlog->campaign_id[$i].'</small></td>
-																	<td><small>'.$output->closerlog->list_id[$i].'</small></td>
-																	<td><small>'.$output->closerlog->queue_seconds[$i].'</small></td>
-																	<td><small>'.$output->closerlog->term_reason[$i].'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->length_in_sec[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->status[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->user[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->campaign_id[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->list_id[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->queue_seconds[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->closerlog->term_reason[$i]).'</small></td>
 																</tr>
 															';
 														}
@@ -323,10 +328,10 @@
 															echo '
 																<tr>
 																	<td><small>'.date('M. d, Y h:i A', strtotime($output->agentlog->event_time[$i])).'</small></td>
-																	<td><small>'.$output->agentlog->campaign_id[$i].'</small></td>
-																	<td><small>'.$output->agentlog->agent_log_id[$i].'</small></td>
+																	<td><small>'.editContactEscape($output->agentlog->campaign_id[$i]).'</small></td>
+																	<td><small>'.editContactEscape($output->agentlog->agent_log_id[$i]).'</small></td>
 																	<td><small>'.gmdate('H:i:s', $output->agentlog->talk_sec[$i]).'</small></td>
-																	<td><small>'.$output->agentlog->status[$i].'</small></td>
+																	<td><small>'.editContactEscape($output->agentlog->status[$i]).'</small></td>
 																</tr>
 															';
 														}
@@ -361,14 +366,16 @@
 
 															if ($length_in_sec > 0) {
 																$length_in_sec = gmdate("H:i:s", $length_in_sec);
+																	$location = (string) $output->record->location[$i];
+																	$safe_location = !preg_match('/[\x00-\x20\x7f\\\\]/', $location) && preg_match('~^(?:https?://|/(?!/)|\./|\.\./)~i', $location) ? $location : '';
 																echo '
 																	<tr>
 																		<td><small>'.date('M. d, Y h:i A', strtotime($output->record->start_time[$i])).'</small></td>
 																		<td><small>'.$length_in_sec.'</small></td>
-																		<td><small>'.$output->record->recording_id[$i].'</small></td>
-																		<td><small>'.$output->record->filename[$i].'</small></td>
-																		<td><a href="'.$output->record->location[$i].'" ><small>'.$output->record->location[$i].'</small></a></td>
-																		<td><small>'.$output->record->user[$i].'</small></td>
+																		<td><small>'.editContactEscape($output->record->recording_id[$i]).'</small></td>
+																		<td><small>'.editContactEscape($output->record->filename[$i]).'</small></td>
+																		<td>'.($safe_location !== '' ? '<a href="'.editContactEscape($safe_location).'"><small>'.editContactEscape($location).'</small></a>' : '<small>'.editContactEscape($location).'</small>').'</td>
+																		<td><small>'.editContactEscape($output->record->user[$i]).'</small></td>
 																	</tr>
 																';
 															}
@@ -381,36 +388,36 @@
 									</div>
 								</div>
 
-								<div id="profile" role="tabpanel" class="tab-pane active" data-list-id="<?=$list_id_ct?>">
+								<div id="profile" role="tabpanel" class="tab-pane active" data-list-id="<?=editContactEscape($list_id_ct)?>">
 									<fieldset>
 										<h4><a href="#" data-role="button" class="pull-right edit-profile-button hidden" id="edit-profile">Edit Information</a></h4>
 										<br/>
 										<form role="form" id="name_form" class="formMain form-inline" >
 											<!--LEAD ID-->
-											<input type="hidden" value="<?php echo $lead_id;?>" name="lead_id">
+											<input type="hidden" value="<?php echo editContactEscape($lead_id ?? ''); ?>" name="lead_id">
 											<!--LIST ID-->
-											<input type="hidden" value="<?php echo $list_id_ct;?>" name="list_id">
+											<input type="hidden" value="<?php echo editContactEscape($list_id_ct ?? ''); ?>" name="list_id">
 											<!--ENTRY LIST ID-->
-											<input type="hidden" value="<?php echo $entry_list_id;?>" name="entry_list_id">
+											<input type="hidden" value="<?php echo editContactEscape($entry_list_id ?? ''); ?>" name="entry_list_id">
 											<!--VENDOR ID-->
-											<input type="hidden" value="<?php echo $vendor_lead_code;?>" name="vendor_lead_code">
+											<input type="hidden" value="<?php echo editContactEscape($vendor_lead_code ?? ''); ?>" name="vendor_lead_code">
 											<!--GMT OFFSET-->
-											<input type="hidden" value="<?php echo $gmt_offset_now;?>" name="gmt_offset_now">
+											<input type="hidden" value="<?php echo editContactEscape($gmt_offset_now ?? ''); ?>" name="gmt_offset_now">
 											<!--SECURITY PHRASE-->
-											<input type="hidden" value="<?php echo $security_phrase;?>" name="security_phrase">
+											<input type="hidden" value="<?php echo editContactEscape($security_phrase ?? ''); ?>" name="security_phrase">
 											<!--RANK-->
-											<input type="hidden" value="<?php echo $rank;?>" name="rank">
+											<input type="hidden" value="<?php echo editContactEscape($rank ?? ''); ?>" name="rank">
 											<!--CALLED COUNT-->
-											<input type="hidden" value="<?php echo $call_count;?>" name="called_count">
+											<input type="hidden" value="<?php echo editContactEscape($call_count ?? ''); ?>" name="called_count">
 											<!--UNIQUEID-->
-											<input type="hidden" value="<?php echo $uniqueid;?>" name="uniqueid">
+											<input type="hidden" value="<?php echo editContactEscape($uniqueid ?? ''); ?>" name="uniqueid">
 											<!--SECONDS-->
 											<input type="hidden" value="" name="seconds">
 
 										<div class="row">
 											<div class="col-sm-4">
 												<div class="mda-form-group label-floating">
-													<input id="first_name" name="first_name" type="text" maxlength="30"  value="<?php echo $first_name;?>"
+													<input id="first_name" name="first_name" type="text" maxlength="30"  value="<?php echo editContactEscape($first_name ?? ''); ?>"
 														class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched" required>
 													<label for="first_name"><?php $lh->translateText("first_name"); ?></label>
 												</div>
@@ -418,14 +425,14 @@
 											</div>
 											<div class="col-sm-4">
 												<div class="mda-form-group label-floating">
-													<input id="middle_initial" name="middle_initial" type="text" maxlength="2" value="<?php echo $middle_initial;?>"
+													<input id="middle_initial" name="middle_initial" type="text" maxlength="2" value="<?php echo editContactEscape($middle_initial ?? ''); ?>"
 														class="mda-form-control ng-pristine ng-empty ng-invalid ng-touched">
 													<label for="middle_initial"><?php $lh->translateText("middle_initial"); ?></label>
 												</div>
 											</div>
 											<div class="col-sm-4">
 												<div class="mda-form-group label-floating">
-													<input id="last_name" name="last_name" type="text" maxlength="30" value="<?php echo $last_name;?>"
+													<input id="last_name" name="last_name" type="text" maxlength="30" value="<?php echo editContactEscape($last_name ?? ''); ?>"
 														class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched" required>
 													<label for="last_name"><?php $lh->translateText("last_name"); ?></label>
 												</div>
@@ -440,8 +447,8 @@
 												<div class="col-sm-6">
 													<div class="mda-form-group label-floating">
 														<span id="phone_numberDISP" class="hidden"></span>
-														<input id="phone_code" name="phone_code" type="hidden" value="<?php echo $phone_code;?>">
-														<input id="phone_number" name="phone_number" type="number" min="0" width="auto" value="<?php echo $phone_number;?>"
+														<input id="phone_code" name="phone_code" type="hidden" value="<?php echo editContactEscape($phone_code ?? ''); ?>">
+														<input id="phone_number" name="phone_number" type="number" min="0" width="auto" value="<?php echo editContactEscape($phone_number ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched" required>
 														<label for="phone_number"><?php $lh->translateText("phone_number"); ?></label>
 														<!--
@@ -452,7 +459,7 @@
 												</div>
 												<div class="col-sm-6">
 													<div class="mda-form-group label-floating">
-														<input id="alt_phone" name="alt_phone" type="number" min="0" width="100" value="<?php echo $alt_phone;?>"
+														<input id="alt_phone" name="alt_phone" type="number" min="0" width="100" value="<?php echo editContactEscape($alt_phone ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 														<label for="alt_phone"><?php $lh->translateText("alternative_phone_number"); ?></label>
 													</div>
@@ -461,7 +468,7 @@
 											<!-- /.phonenumber & alt phonenumber -->
 
 											<div class="mda-form-group label-floating">
-												<input id="address1" name="address1" type="text" width="auto" value="<?php echo $address1;?>"
+												<input id="address1" name="address1" type="text" width="auto" value="<?php echo editContactEscape($address1 ?? ''); ?>"
 													class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 												<label for="address1"><?php $lh->translateText("address"); ?></label>
 												<!--<span class="mda-input-group-addon">
@@ -470,31 +477,31 @@
 											</div>
 
 											<div class="mda-form-group label-floating">
-												<input id="address2" name="address2" type="text" value="<?php echo $address2;?>"
+												<input id="address2" name="address2" type="text" value="<?php echo editContactEscape($address2 ?? ''); ?>"
 													class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 												<label for="address2"><?php $lh->translateText("address2"); ?></label>
 											</div>
 
-											<input type="hidden" name="address3" value="<?php echo $address3;?>">
+											<input type="hidden" name="address3" value="<?php echo editContactEscape($address3 ?? ''); ?>">
 
 											<div class="row">
 												<div class="col-sm-4">
 													<div class="mda-form-group label-floating">
-														<input id="city" name="city" type="text" value="<?php echo $city;?>"
+														<input id="city" name="city" type="text" value="<?php echo editContactEscape($city ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 														<label for="city"><?php $lh->translateText("city"); ?></label>
 													</div>
 												</div>
 												<div class="col-sm-4">
 													<div class="mda-form-group label-floating">
-														<input id="state" name="state" type="text" value="<?php echo $state;?>"
+														<input id="state" name="state" type="text" value="<?php echo editContactEscape($state ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 														<label for="state"><?php $lh->translateText("state"); ?></label>
 													</div>
 												</div>
 												<div class="col-sm-4">
 													<div class="mda-form-group label-floating">
-														<input id="postal_code" name="postal_code" type="text" value="<?php echo $postal_code;?>"
+														<input id="postal_code" name="postal_code" type="text" value="<?php echo editContactEscape($postal_code ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 														<label for="postal_code"><?php $lh->translateText("postal_code"); ?></label>
 													</div>
@@ -502,12 +509,12 @@
 											</div><!-- /.city,state,postalcode -->
 
 											<div class="mda-form-group label-floating">
-												<input id="country" name="country" type="text" value="<?php echo $country;?>"
+												<input id="country" name="country" type="text" value="<?php echo editContactEscape($country ?? ''); ?>"
 													class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 												<label for="country"><?php $lh->translateText("country"); ?></label>
 											</div>
 											<div class="mda-form-group label-floating"><!-- add "mda-input-group" if with image -->
-												<input id="email" name="email" type="text" width="auto" value="<?php echo $email;?>"
+												<input id="email" name="email" type="text" width="auto" value="<?php echo editContactEscape($email ?? ''); ?>"
 													class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 												<label for="email"><?php $lh->translateText("email_add"); ?></label>
 												<!--<span class="mda-input-group-addon">
@@ -519,14 +526,14 @@
 											<div class="row">
 												<div class="col-sm-3">
 													<div class="mda-form-group label-floating">
-														<input id="title" name="title" type="text" maxlength="4" value="<?php echo $title;?>"
+														<input id="title" name="title" type="text" maxlength="4" value="<?php echo editContactEscape($title ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 														<label for="title"><?php $lh->translateText("title"); ?></label>
 													</div>
 												</div>
 												<div class="col-sm-3">
 													<div class="mda-form-group label-floating">
-														<select id="gender" name="gender" value="<?php echo $gender;?>"
+														<select id="gender" name="gender" value="<?php echo editContactEscape($gender ?? ''); ?>"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select">
 															<?php
 																if($gender == "M"){
@@ -554,7 +561,7 @@
 												</div>
 												<div class="col-sm-6">
 													<div class="mda-form-group label-floating">
-														<input type="text" id="date_of_birth" value="<?php echo $date_of_birth;?>" name="date_of_birth"
+														<input type="text" id="date_of_birth" value="<?php echo editContactEscape($date_of_birth ?? ''); ?>" name="date_of_birth"
 															class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched">
 														<label for="date_of_birth"><?php $lh->translateText("date_of_birth"); ?></label>
 													</div>
@@ -567,7 +574,7 @@
 													<?php
 														for($a=0; $a<(isset($disposition->status) && is_countable($disposition->status) ? count($disposition->status) : 0); $a++){
 													?>
-														<option value="<?php echo $disposition->status[$a];?>" <?php if($disposition->status[$a] === ($data->status ?? '')) echo "selected";?>><?php echo $disposition->status[$a].' - '.$disposition->status_name[$a];?></option>
+														<option value="<?php echo editContactEscape($disposition->status[$a]);?>" <?php if($disposition->status[$a] === ($data->status ?? '')) echo "selected";?>><?php echo editContactEscape($disposition->status[$a].' - '.$disposition->status_name[$a]);?></option>
 													<?php
 														}
 													?>
@@ -609,6 +616,10 @@
 													$custom_field_value  = (string) ($custom_fields_values->{$A_field_label} ?? '');
 
 													$cf_fields[]				= $A_field_label;
+													$field_label_html = editContactEscape($A_field_label);
+													$field_name_html = editContactEscape($A_field_name);
+													$field_size_html = editContactEscape($A_field_size);
+													$field_max_html = editContactEscape($A_field_max);
 
 													$field_HTML='';
 													if ($cf_count < 2) {
@@ -620,11 +631,11 @@
 													}
 
 													if ($A_field_type=='SELECT') {
-														$field_HTML .= "<select size=1 name=$A_field_label id=$A_field_label class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>\n";
+														$field_HTML .= "<select size=1 name=\"$field_label_html\" id=\"$field_label_html\" class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>\n";
 													}
 
 													if ($A_field_type=='MULTI'){
-														$field_HTML .= "<select MULTIPLE size=$A_field_size name=$A_field_label id=$A_field_label class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>\n";
+														$field_HTML .= "<select MULTIPLE size=\"$field_size_html\" name=\"$field_label_html\" id=\"$field_label_html\" class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>\n";
 													}
 
 													if ( ($A_field_type=='SELECT') or ($A_field_type=='MULTI') or ($A_field_type=='RADIO') or ($A_field_type=='CHECKBOX') )
@@ -647,7 +658,7 @@
 																	$field_option_value = trim((string) ($field_options_value_array[0] ?? ''));
 																	if ($custom_field_value == $field_option_value) {$field_selected = 'SELECTED';}
 																	$field_option_text = trim((string) ($field_options_value_array[1] ?? $field_option_value));
-																	$field_HTML .= "<option value=\"$field_option_value\" $field_selected>" . $field_option_text . "</option>\n";
+																	$field_HTML .= "<option value=\"" . editContactEscape($field_option_value) . "\" $field_selected>" . editContactEscape($field_option_text) . "</option>\n";
 																}
 
 																if ( ($A_field_type=='RADIO') or ($A_field_type=='CHECKBOX') )
@@ -665,7 +676,7 @@
 
 																	$lblname = $A_field_label.'[]';
 
-																	$field_HTML .= "<input type=$A_field_type name=$lblname id=\"{$lblname}_{$field_option_value}\" value=\"$field_option_value\" $field_selected> $field_option_text\n";
+																	$field_HTML .= "<input type=\"$A_field_type\" name=\"" . editContactEscape($lblname) . "\" id=\"" . editContactEscape($lblname . '_' . $field_option_value) . "\" value=\"" . editContactEscape($field_option_value) . "\" $field_selected> " . editContactEscape($field_option_text) . "\n";
 
 
 																	if ($A_multi_position=='VERTICAL')
@@ -681,7 +692,7 @@
 													if ( ($A_field_type=='SELECT') or ($A_field_type=='MULTI') )
 													{
 														$field_HTML .= "</select>\n";
-														$field_HTML .= "<label for=\"$A_field_label\">$A_field_name</label>";
+														$field_HTML .= "<label for=\"$field_label_html\">$field_name_html</label>";
 													}
 													if ($A_field_type=='TEXT')
 													{
@@ -689,14 +700,14 @@
 														{
 															$A_field_default='';
 														}
-														$field_HTML .= "<input type=text size=$A_field_size maxlength=$A_field_max name=$A_field_label id=$A_field_label value=\"{$custom_field_value}\" class=\"mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched\">\n";
-														$field_HTML .= "<label for=\"$A_field_label\">$A_field_name</label>";
+														$field_HTML .= "<input type=text size=\"$field_size_html\" maxlength=\"$field_max_html\" name=\"$field_label_html\" id=\"$field_label_html\" value=\"" . editContactEscape($custom_field_value) . "\" class=\"mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched\">\n";
+														$field_HTML .= "<label for=\"$field_label_html\">$field_name_html</label>";
 													}
 													if ($A_field_type=='AREA')
 													{
 														$field_COL = 12;
-														$field_HTML .= "<textarea name=$A_field_label id=$A_field_label maxlength=$A_field_max rows=$A_field_size style='min-width: 90%' class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched textarea'>{$custom_field_value}</textarea>\n";
-														$field_HTML .= "<label for=\"$A_field_label\">$A_field_name</label>";
+														$field_HTML .= "<textarea name=\"$field_label_html\" id=\"$field_label_html\" maxlength=\"$field_max_html\" rows=\"$field_size_html\" style='min-width: 90%' class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched textarea'>" . editContactEscape($custom_field_value) . "</textarea>\n";
+														$field_HTML .= "<label for=\"$field_label_html\">$field_name_html</label>";
 													}
 													if ($A_field_type=='DISPLAY')
 													{
@@ -720,11 +731,11 @@
 													{
 														$day_diff = (strlen($custom_field_value) < 1 || $custom_field_value == 'NULL') ? 0 : (is_numeric($custom_field_value) ? (int) $custom_field_value : 0);
 														$default_date = date("Y-m-d", mktime((int) date("H"),(int) date("i"),(int) date("s"),(int) date("m"),(int) date("d")+$day_diff,(int) date("Y")));
-														$field_HTML .= "<input type=text size=11 maxlength=10 name=$A_field_label id=$A_field_label value=\"$default_date\">\n";
+														$field_HTML .= "<input type=text size=11 maxlength=10 name=\"$field_label_html\" id=\"$field_label_html\" value=\"$default_date\">\n";
 														$field_HTML .= "<script language=\"JavaScript\">\n";
 														$field_HTML .= "var o_cal = new tcal ({\n";
-														$field_HTML .= "	'formname': 'form_custom_{$modifyid}',\n";
-														$field_HTML .= "	'controlname': '$A_field_label'});\n";
+														$field_HTML .= "	'formname': " . json_encode('form_custom_' . ($modifyid ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . ",\n";
+														$field_HTML .= "	'controlname': " . json_encode($A_field_label, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . "});\n";
 														$field_HTML .= "o_cal.a_tpl.yearscroll = false;\n";
 														$field_HTML .= "</script>\n";
 														// $baseurl = base_url();
@@ -739,8 +750,8 @@
 														$default_time = date("H:i:s", $default_timestamp);
 														$default_hour = date("H", $default_timestamp);
 														$default_minute = date("i", $default_timestamp);
-														$field_HTML .= "<input type=hidden name=$A_field_label id=$A_field_label value=\"$default_time\">";
-														$field_HTML .= "<SELECT name=HOUR_$A_field_label id=HOUR_$A_field_label  class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>";
+														$field_HTML .= "<input type=hidden name=\"$field_label_html\" id=\"$field_label_html\" value=\"$default_time\">";
+														$field_HTML .= "<SELECT name=\"HOUR_$field_label_html\" id=\"HOUR_$field_label_html\"  class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>";
 														$field_HTML .= "<option>00</option>";
 														$field_HTML .= "<option>01</option>";
 														$field_HTML .= "<option>02</option>";
@@ -767,7 +778,7 @@
 														$field_HTML .= "<option>23</option>";
 														$field_HTML .= "<OPTION value=\"$default_hour\" selected>$default_hour</OPTION>";
 														$field_HTML .= "</SELECT>";
-														$field_HTML .= "<SELECT name=MINUTE_$A_field_label id=MINUTE_$A_field_label  class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>";
+														$field_HTML .= "<SELECT name=\"MINUTE_$field_label_html\" id=\"MINUTE_$field_label_html\"  class='mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched select'>";
 														$field_HTML .= "<option>00</option>";
 														$field_HTML .= "<option>05</option>";
 														$field_HTML .= "<option>10</option>";
@@ -793,7 +804,7 @@
 
 												if (!empty($cf_fields)) {
 													$cf_fields = implode(",", $cf_fields);
-													echo "<input type=\"hidden\" value=\"$cf_fields\" name=\"custom_fields\">\n";
+													echo "<input type=\"hidden\" value=\"" . editContactEscape($cf_fields) . "\" name=\"custom_fields\">\n";
 												}
 												?>
 											</div>
@@ -812,7 +823,7 @@
 												</h4>
 												<form role="form" id="comment_form" class="formMain form-inline" >
 													<div class="mda-form-group label-floating" style="float: left; width:100%;">
-														<textarea rows="5" id="comments" name="comments" class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched textarea" style="resize:none; width: 100%;" ><?php echo $comments;?></textarea>
+														<textarea rows="5" id="comments" name="comments" class="mda-form-control ng-pristine ng-empty ng-invalid ng-invalid-required ng-touched textarea" style="resize:none; width: 100%;" ><?php echo editContactEscape($comments ?? ''); ?></textarea>
 														<label for="comments"><?php $lh->translateText('comments'); ?></label>
 													</div>
 													<div style="clear:both;"></div>
@@ -940,16 +951,15 @@
 					}
 				});
 
-				var is_customer = <?php echo $is_customer; ?>;
+				var is_customer = <?php echo (int) $is_customer; ?>;
 				if (is_customer > 0) {
 					$('#convert-customer').prop('checked', true);
 					$('#convert-customer').val("1");
 					//$('#convert-customer').prop('disabled', true);
 				}
 
-				$('#heading_full_name').text("<?php echo $fullname;?>");
-				$('#heading_lead_id').text("<?php echo $lead_id;?>");
-				$('#comments').html("<?php echo htmlentities($comments);?>");
+				$('#heading_full_name').text(<?php echo json_encode($fullname, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>);
+				$('#heading_lead_id').text(<?php echo json_encode($lead_id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>);
 
 				$('#date_of_birth').datetimepicker({ //start date contacts
 				icons: {

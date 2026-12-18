@@ -1,4 +1,4 @@
-<?php	
+<?php
 	require_once('./php/UIHandler.php');
 	require_once('./php/CRMDefaults.php');
     require_once('./php/LanguageHandler.php');
@@ -7,6 +7,9 @@
 	$ui = \creamy\UIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
+	if (empty($_SESSION['issue10091_csrf'])) {
+		$_SESSION['issue10091_csrf'] = bin2hex(random_bytes(32));
+	}
 ?>
 <html>
     <head>
@@ -76,14 +79,14 @@
 						<li class="active">Upload/Import Leads</li>
                     </ol>
                 </section>
-		
+
                 <!-- Main content -->
                 <section class="content">
                 <?php if ($user->userHasAdminPermission()) { ?>
                     <div class="clearfix">
                         <div class="col-xs 12">
                             <div class="box box-default">
-                            	<?php 
+                            	<?php
                             		if(isset($_GET['message'])){
                             			echo '<div class="col-lg-12" style="margin-top: 10px;">';
                             			if(($_GET['message'] ?? '') == "Success"){
@@ -103,18 +106,19 @@
                                 </div><!-- /.box-header -->
                                 <div class="box-body clearfix" id="load_leads">
                                 	<div class="col-lg-12">
-                                	<?php 
+                                	<?php
                                 		$lists = $ui->API_goGetAllLists();
                                 		// print_r($lists);
-                                		
+
                                 	?>
 										<form class="form-horizontal" action="./php/AddLoadLeads.php" method="POST" enctype="multipart/form-data">
+																					<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['issue10091_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 											<div class="form-group">
 												<label class="">List ID:</label>
 												<div>
 													<select class="form-control" name="list_id">
 													<option value="">-- Select List ID --</option>
-														<?php 
+														<?php
 															for($i=0;$i<(isset($lists->list_id) && is_countable($lists->list_id) ? count($lists->list_id) : 0);$i++){
 					                                			echo '<option value="'.$lists->list_id[$i].'">'.$lists->list_id[$i].'</option>';
 					                                		}
@@ -156,10 +160,10 @@
             </aside><!-- /.right-side -->
 			<?php print $ui->getRightSidebar($user->getUserId(), $user->getUserName(), $user->getUserAvatar()); ?>
         </div><!-- ./wrapper -->
-	
+
 		<!-- Forms and actions -->
 		<script src="js/jquery.validate.min.js" type="text/javascript"></script>
-		<script src="js/easyWizard.js" type="text/javascript"></script> 
+		<script src="js/easyWizard.js" type="text/javascript"></script>
 		<script type="text/javascript">
 			$(document).ready(function() {
 				$('#T_users').dataTable();
@@ -175,19 +179,19 @@
 					$('.file-name').val(Filename);
 					console.log($(this).val());
 				});
-		
+
 		// for easy wizard -
 			$("#wizard-modal").wizard({
 				onnext:function(){
 					//alert("Nexted!");
 					var phone_logins = document.getElementById('phone_logins').value;
 					document.getElementById("phone_login1").value = phone_logins;
-					
+
 					if(phone_logins == null || phone_logins == ""){
 					  alert("Please Fill All Required Field");
 					  return false;
-						
-						
+
+
 					}
 				},
                 onfinish:function(){
@@ -209,9 +213,9 @@
 						}
 					});
                 }
-				
+
             });
-		
+
 		/* additional number custom*/
 			$('#seats').on('change', function() {
 			//  alert( this.value ); // or $(this).val()
@@ -244,7 +248,7 @@
 					$('body').append(form);  // This line is not necessary
 					$(form).submit();
 				 });
-				
+
 				/**
 				 * Delete user.
 				 */
@@ -259,11 +263,11 @@
 						});
 					}
 				 });
-				
-				
-				
+
+
+
 			});
-			
+
 		</script>
     </body>
 </html>

@@ -1,10 +1,10 @@
-<?php 
+<?php
 	// /** Search Leads API - get list Leads */
 	// /**
 	//  * Generates action circle buttons for different pages/module
-	//  * @param goUser 
-	//  * @param goPass 
-	//  * @param goAction 
+	//  * @param goUser
+	//  * @param goPass
+	//  * @param goAction
 	//  * @param responsetype
 	//  * @param lists
 	//  */
@@ -37,19 +37,19 @@
 
 	/**
 		The MIT License (MIT)
-		
+
 		Copyright (c) 2015 Ignacio Nieto Carvajal
-		
+
 		Permission is hereby granted, free of charge, to any person obtaining a copy
 		of this software and associated documentation files (the "Software"), to deal
 		in the Software without restriction, including without limitation the rights
 		to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 		copies of the Software, and to permit persons to whom the Software is
 		furnished to do so, subject to the following conditions:
-		
+
 		The above copyright notice and this permission notice shall be included in
 		all copies or substantial portions of the Software.
-		
+
 		THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 		IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 		FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -58,7 +58,7 @@
 		OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 		THE SOFTWARE.
 	*/
-	
+
 	require_once ('./php/CRMDefaults.php');
 	require_once ('./php/UIHandler.php');
 	require_once ('./php/LanguageHandler.php');
@@ -133,7 +133,7 @@
                 <!-- Main content -->
                 <section class="content">
 	                <!-- check permissions -->
-	                <?php 
+	                <?php
                     	$list = $ui->getAllowedList($user->getUserId());
                     	// print_r($list);
                     ?>
@@ -158,7 +158,7 @@
                           </div>
                         </div>
                         <div class="box">
-                           <div class="box-body">	
+                           <div class="box-body">
                            		 <div id="example1_wrapper" class="dataTables_wrapper form-inline dt-bootstrap">
                                   <div class="row">
                                       <div class="col-lg-12">
@@ -182,12 +182,13 @@
                                                   <tbody>
                                                     <?php for($i=0;$i<=(isset($leads->lead_id) && is_countable($leads->lead_id) ? count($leads->lead_id) : 0);$i++){ ?>
                                                       <tr>
-                                                        <td><?php echo $leads->lead_id[$i]; ?></td>
-                                                        <td><?php echo $leads->list_id[$i]; ?></td>
-                                                        <td><?php echo $leads->first_name[$i]; ?></td>
-                                                        <td><?php echo $leads->middle_initial[$i]; ?></td>
-                                                        <td><?php echo $leads->last_name[$i]; ?></td>
-                                                        <td><?php echo $leads->phone_number[$i]; ?></td>
+                                                        <!-- Escape directly rendered lead values (#10091). -->
+                                                        <td><?php echo htmlspecialchars((string) $leads->lead_id[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                                                        <td><?php echo htmlspecialchars((string) $leads->list_id[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                                                        <td><?php echo htmlspecialchars((string) $leads->first_name[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                                                        <td><?php echo htmlspecialchars((string) $leads->middle_initial[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                                                        <td><?php echo htmlspecialchars((string) $leads->last_name[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                                                        <td><?php echo htmlspecialchars((string) $leads->phone_number[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
                                                       </tr>
                                                     <?php } ?>
                                                   </tbody>
@@ -200,7 +201,7 @@
                         </div><!-- /.box -->
                     <?php } ?>
                     <!-- user not authorized -->
-					<?php 
+					<?php
 					if ($user->userHasWritePermission()) { ?>
 					<?php } else { print $ui->getUnauthotizedAccessMessage(); } ?>
                 </section><!-- /.content -->

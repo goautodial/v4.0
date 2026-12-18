@@ -153,13 +153,13 @@
 									<?php
 										for($i=0;$i<(isset($leads->list_id) && is_countable($leads->list_id) ? count($leads->list_id) : 0);$i++){
 											if($leads->phone_number[$i] != ""){
-											$action_lead = $ui->ActionMenuForContacts($leads->lead_id[$i]);
+											$action_lead = $ui->ActionMenuForContacts(htmlspecialchars((string) $leads->lead_id[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));  // #10091
 									?>
 										<tr>
-											<td><a class="edit-contact" data-id="<?php echo $leads->lead_id[$i];?>"><?php echo $leads->lead_id[$i];?></a></td>
-											<td><?php echo $leads->first_name[$i].' '.$leads->middle_initial[$i].' '.$leads->last_name[$i];?></td>
-											<td><?php echo $leads->phone_number[$i];?></td>
-											<td><?php echo $leads->status[$i];?></td>
+											<td><a class="edit-contact" data-id="<?php echo htmlspecialchars((string) $leads->lead_id[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');?>"><?php echo htmlspecialchars((string) $leads->lead_id[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');?></a></td>
+											<td><?php echo htmlspecialchars((string) ($leads->first_name[$i].' '.$leads->middle_initial[$i].' '.$leads->last_name[$i]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');?></td>
+											<td><?php echo htmlspecialchars((string) $leads->phone_number[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');?></td>
+											<td><?php echo htmlspecialchars((string) $leads->status[$i], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');?></td>
 											<td><?php echo $action_lead;?></td>
 										</tr>
 									<?php

@@ -25,6 +25,29 @@ declare(strict_types=1);
 	THE SOFTWARE.
 */
 
+// Security issue #10091 reported by Muhammad Subhan: https://goautodial.org/issues/10091
+require_once(__DIR__ . '/SessionHandler.php');
+$session_class = new \creamy\SessionHandler();
+if (empty($_SESSION['username']) || empty($_SESSION['userid'])) {
+	http_response_code(401);
+	exit;
+}
+if (($_SESSION['userrole'] ?? null) !== CRM_DEFAULTS_USER_ROLE_ADMIN) {
+	http_response_code(403);
+	exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+	header('Allow: POST');
+	http_response_code(405);
+	exit;
+}
+if (!isset($_SESSION['issue10091_csrf']) || !is_string($_SESSION['issue10091_csrf']) || $_SESSION['issue10091_csrf'] === '' ||
+	!isset($_POST['csrf_token']) || !is_string($_POST['csrf_token']) || !hash_equals($_SESSION['issue10091_csrf'], $_POST['csrf_token'])) {
+	http_response_code(403);
+	exit;
+}
+
 require_once(__DIR__ . '/LanguageHandler.php');
 require_once(__DIR__ . '/CRMDefaults.php');
 require_once(__DIR__ . '/DbHandler.php');
@@ -43,15 +66,37 @@ if (!isset($_POST["customer_type"])) {
 if ($validated === 1) {
 	$db = new \creamy\DbHandler();
 
-	// check customer id and type	
+	// check customer id and type
 	$customerid = ($_POST["customerid"] ?? '');
 	$customerType = ($_POST["customer_type"] ?? '');
+
+	// Only configured customer tables (and the built-in contacts table) may be targeted.
+	if (!is_string($customerid) || !preg_match('/^[0-9]+$/D', $customerid) || !preg_match('/[1-9]/', $customerid) ||
+		!is_string($customerType) || !preg_match('/^[a-zA-Z0-9_]+$/D', $customerType)) {
+		http_response_code(400);
+		$lh->translateText("unable_delete_customer");
+		exit;
+	}
+	$allowedTables = [CRM_CONTACTS_TABLE_NAME];
+	$customerTypes = $db->getCustomerTypes();
+	if (is_array($customerTypes)) {
+		foreach ($customerTypes as $type) {
+			if (isset($type['table_name']) && is_string($type['table_name'])) {
+				$allowedTables[] = $type['table_name'];
+			}
+		}
+	}
+	if (!in_array($customerType, $allowedTables, true)) {
+		http_response_code(403);
+		$lh->translateText("unable_delete_customer");
+		exit;
+	}
 
 	// delete customer
 	$result = $db->deleteCustomer($customerid, $customerType);
 	// analyze result
 	if ($result === false) {
-		ob_clean(); 
+		ob_clean();
 		$lh->translateText("unable_delete_customer");
 	} else { ob_clean(); print CRM_DEFAULT_SUCCESS_RESPONSE; }
 } else { ob_clean(); $lh->translateText("some_fields_missing"); }

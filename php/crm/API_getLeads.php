@@ -37,8 +37,8 @@ declare(strict_types=1);
         $end_date                                                                       = ($_POST['end_contact_filterdate'] ?? '');
 	$limit										= 300;
 	$search_customers							= ($_POST['search_customers'] ?? '');
-	$output 									= $api->API_getLeads($search, $disposition, $list, $address, $city, $state, $limit, $search_customers, $start_date, $end_date);	
-	$table 										= '[';
+	$output 									= $api->API_getLeads($search, $disposition, $list, $address, $city, $state, $limit, $search_customers, $start_date, $end_date);
+	$table = [];
 
 	foreach ($output->data as $value) {
 		$lead_id								= $value->lead_id;
@@ -51,22 +51,22 @@ declare(strict_types=1);
 		$action 								= actionMenu($lead_id);
 
 		if (!empty($phone_number)) {
-			$table 								.= '[';
-			$table 								.= '"<a class=\"edit-contact\" data-id=\"'.$lead_id.'\">'.$lead_id.'</a>",';
-			$table 								.= '"'.$full_name.'",';
-			$table 								.= '"'.$phone_number.'",';
-			$table 								.= '"'.$status.'",';
-			$table 								.= '"'.$action.'"';
-			$table 								.= '],';
+			$escaped_id = htmlspecialchars((string) $lead_id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$table[] = [
+				'<a class="edit-contact" data-id="'.$escaped_id.'">'.$escaped_id.'</a>',
+				htmlspecialchars($full_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				htmlspecialchars((string) $phone_number, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				htmlspecialchars((string) $status, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				$action,
+			];
 		}
 	}
 
-	$table 										= rtrim($table, ",");    
-	$table 										.= ']';		
 
-	echo json_encode($table);
+	echo json_encode(json_encode($table));
 
     function actionMenu($lead_id) {
-		return '<div class=\"btn-group\"><button type=\"button\" class=\"btn btn-default dropdown-toggle\" data-toggle=\"dropdown\">Choose Action<button type=\"button\" class=\"btn btn-default dropdown-toggle\" data-toggle=\"dropdown\" style=\"height: 34px;\"><span class=\"caret\"></span><span class=\"sr-only\">Toggle Dropdown</span></button><ul class=\"dropdown-menu\" role=\"menu\"><li><a class=\"edit-contact\" data-id=\"'.$lead_id.'\">Contact Details</a></li><li class=\"divider\"></li><li><a class=\"delete-contact\" data-id=\"'.$lead_id.'\">Delete</a></li></ul></div>';
+		$lead_id = htmlspecialchars((string) $lead_id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		return '<div class="btn-group"><button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">Choose Action<button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown" style="height: 34px;"><span class="caret"></span><span class="sr-only">Toggle Dropdown</span></button><ul class="dropdown-menu" role="menu"><li><a class="edit-contact" data-id="'.$lead_id.'">Contact Details</a></li><li class="divider"></li><li><a class="delete-contact" data-id="'.$lead_id.'">Delete</a></li></ul></div>';
 	}
 ?>

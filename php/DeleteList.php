@@ -22,6 +22,29 @@ declare(strict_types=1);
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+	// Security issue #10091 reported by Muhammad Subhan: https://goautodial.org/issues/10091
+	require_once(__DIR__ . '/SessionHandler.php');
+	$session_class = new \creamy\SessionHandler();
+	if (empty($_SESSION['username']) || empty($_SESSION['userid']) || !isset($_SESSION['user']) || !is_string($_SESSION['user']) || $_SESSION['user'] === '' || !isset($_SESSION['usergroup']) || !is_string($_SESSION['usergroup']) || $_SESSION['usergroup'] === '') {
+		http_response_code(401);
+		exit;
+	}
+	if (($_SESSION['userrole'] ?? null) !== CRM_DEFAULTS_USER_ROLE_ADMIN) {
+		http_response_code(403);
+		exit;
+	}
+	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+		header('Allow: POST');
+		http_response_code(405);
+		exit;
+	}
+
+	if (!isset($_SESSION['issue10091_csrf']) || !is_string($_SESSION['issue10091_csrf']) || $_SESSION['issue10091_csrf'] === '' ||
+		!isset($_POST['csrf_token']) || !is_string($_POST['csrf_token']) || !hash_equals($_SESSION['issue10091_csrf'], $_POST['csrf_token'])) {
+		http_response_code(403);
+		exit;
+	}
+
 	require_once(__DIR__ . "/APIHandler.php");
 
 	$api 										= \creamy\APIHandler::getInstance();
@@ -36,12 +59,12 @@ declare(strict_types=1);
 
 	$output 									= $api->API_Request("goLists", $postfields);
 
-	if ($output->result=="success") { 
-		$status 								= 1; 
-	} else { 
-		$status 								= $output->result; 
+	if ($output->result=="success") {
+		$status 								= 1;
+	} else {
+		$status 								= $output->result;
 	}
 
 	echo json_encode($status);
-	
+
 ?>
