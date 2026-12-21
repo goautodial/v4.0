@@ -95,8 +95,16 @@ class DbHandler {
             // User with same email already existed in the db
             return USER_ALREADY_EXISTED;
         } else {
-            // Generating password hash
-            //$password_hash = \creamy\PassHash::hash($password);
+            // Do not fall back to plaintext if the password storage mode cannot be read. Reported in #10088.
+            $passwordSettings = $this->dbConnectorAsterisk->getOne("system_settings", "pass_hash_enabled");
+            if (!isset($passwordSettings['pass_hash_enabled']) || !is_numeric($passwordSettings['pass_hash_enabled'])) {
+                return USER_CREATE_FAILED;
+            }
+            $hashEnabled = $passwordSettings['pass_hash_enabled'] > 0;
+            $passwordHash = $hashEnabled ? $this->encrypt_passwd($password) : '';
+            if ($hashEnabled && $passwordHash === false) {
+                return USER_CREATE_FAILED;
+            }
             if (empty($avatarURL)) $avatarURL = CRM_DEFAULTS_USER_AVATAR;
 
 			// check if confirmation email needs to be sent
@@ -107,11 +115,11 @@ class DbHandler {
             $data = [
 	            // "name" => $name,
 	            "user" => $name,
-	            //"password_hash" => $password_hash,
-	            "pass" => $password,
+	            "pass" => $hashEnabled ? '' : $password,
+	            "pass_hash" => $passwordHash,
 	            "email" => $email,
 	            "phone_login" => $phone,
-	            "phone_pass" => $password,
+	            "phone_pass" => $hashEnabled ? '' : $password,
 	            // "role" => $role,
 	            "user_level" => $role,
 	            //"avatar" => $avatarURL,
@@ -768,6 +776,44 @@ class DbHandler {
 		}
 		$this->dbConnector->commit();
 		return true;
+	}
+
+	/**
+	 * Audit a successfully created user without recording credentials or SQL.
+	 * Returns false when the audit entry cannot be written.
+	 */
+	public function auditUserCreation($actor, $ip, $group, $username, $role) {
+		$values = [$actor, $ip, $group, $username, $role];
+		foreach ($values as &$value) {
+			if (!is_string($value) && !is_int($value)) {
+				return false;
+			}
+			$value = trim(preg_replace('/[\x00-\x1f\x7f]/', '', (string) $value));
+			if (strlen($value) > 255) {
+				return false;
+			}
+		}
+		unset($value);
+		[$actor, $ip, $group, $username, $role] = $values;
+		if ($actor === '' || $ip === '' || $username === '' || $role === '') {
+			return false;
+		}
+
+		$details = 'Created user: ' . htmlspecialchars($username, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+			. '; role: ' . htmlspecialchars($role, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		try {
+			return (bool) $this->dbConnector->insert('go_action_logs', [
+				'user' => $actor,
+				'ip_address' => $ip,
+				'event_date' => date('Y-m-d H:i:s'),
+				'action' => 'ADD',
+				'details' => $details,
+				'db_query' => '',
+				'user_group' => $group
+			]);
+		} catch (\Throwable $e) {
+			return false;
+		}
 	}
 
 	public function log_action($link, $action, $user, $ip, $details, $user_group, $db_query = '') {

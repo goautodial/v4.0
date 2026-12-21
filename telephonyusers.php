@@ -27,6 +27,10 @@
     require_once('./php/LanguageHandler.php');
     include('./php/Session.php');
 
+	if (empty($_SESSION['emergency_logout_csrf']) || !is_string($_SESSION['emergency_logout_csrf'])) {
+		$_SESSION['emergency_logout_csrf'] = bin2hex(random_bytes(32));
+	}
+
 	$ui = \creamy\UIHandler::getInstance();
 	$api = \creamy\APIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
@@ -1015,7 +1019,8 @@
 							type: 'POST',
 							url: "php/EmergencyLogout.php",
 							data: {
-								goUserAgent: userid
+								goUserAgent: userid,
+																csrf_token: <?= json_encode($_SESSION['emergency_logout_csrf']) ?>
 							},
 							cache: false,
 							//dataType: 'json',
@@ -1025,7 +1030,8 @@
 								} else {
 									sweetAlert("<?php $lh->translateText("emergency_logout"); ?>",data, "warning");
 								}
-							}
+							},
+							error: function() { sweetAlert('Emergency Logout', 'Emergency logout failed', 'error'); }
 						});
 					} else {
 						swal("<?php $lh->translateText("cancelled"); ?>", "<?php $lh->translateText("cancel_msg"); ?>", "error");

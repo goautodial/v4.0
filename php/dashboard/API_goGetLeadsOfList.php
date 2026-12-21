@@ -1,55 +1,37 @@
 <?php
-
-####################################################
-#### Name: API_EmergencyLogout.php              ####
-#### Type: API for emergency logout             ####
-#### Version: 0.9                               ####
-#### Copyright: GOAutoDial Inc. (c) 2011-2016   ####
-#### Written by: Jerico James Milo              ####
-#### License: AGPLv2                            ####
-####################################################
-
-require_once(__DIR__ . '/../goCRMAPISettings.php');
-
-				$url = gourl."/goUploadLeads/goAPI.php"; #URL to GoAutoDial API. (required)
-                $postfields["goUser"] = goUser; #Username goes here. (required)
-                $postfields["goPass"] = goPass;
-                $postfields["goAction"] = "goGetLeadsOfList"; #action performed by the [[API:Functions]]
-                $postfields["responsetype"] = responsetype;
-                $postfields["goListId"] = ($_REQUEST['goListId'] ?? '');
-
-                $ch = curl_init();
-                curl_setopt($ch, CURLOPT_URL, $url);
-                curl_setopt($ch, CURLOPT_POST, 1);
-                curl_setopt($ch, CURLOPT_TIMEOUT, 100);
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, $postfields);
-				curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-                $data = curl_exec($ch);
-				
-				$output = json_decode($data);
-				
-				
-		  if ((isset($output->data) && is_countable($output->data) ? count($output->data) : 0) < 1){
-			  echo "";  
-		  } else {
-			
-			foreach ($output->data as $value) {
-				
-				//var_dump();  
-				$PhoneNumbers = $value->phone_number;
-				echo $PhoneNumbers.",";
-			}
-			
-		  }
-	        /*if ($output->result=="success") {
-	           # Result was OK!
-	           //var_dump($output);
-        	        //echo "Agent ".($_POST['goUserAgent'] ?? '')." successfully logout.";
-	         } else {
-        	   # An error occured
-                	echo $output->result;
-        	}*/
-
-	
-?>
+// Security report by Muhammad Subhan.
+require_once(__DIR__ . '/../SessionHandler.php');
+$session_class = new \creamy\SessionHandler();
+if (empty($_SESSION['username']) || empty($_SESSION['userid']) ||
+    !is_string($_SESSION['user'] ?? null) || $_SESSION['user'] === '' ||
+    !is_string($_SESSION['usergroup'] ?? null) || $_SESSION['usergroup'] === '') {
+    http_response_code(401);
+    exit;
+}
+if (($_SESSION['userrole'] ?? null) !== CRM_DEFAULTS_USER_ROLE_ADMIN) {
+    http_response_code(403);
+    exit;
+}
+$listId = $_REQUEST['goListId'] ?? null;
+if ((!is_string($listId) && !is_int($listId)) || !preg_match('/^[0-9]+$/D', (string) $listId)) {
+    http_response_code(400);
+    exit;
+}
+require_once(__DIR__ . '/../APIHandler.php');
+$api = \creamy\APIHandler::getInstance();
+$permissions = $api->goGetPermissions('list');
+if (($permissions->list_read ?? 'N') !== 'R') {
+    http_response_code(403);
+    exit;
+}
+$output = $api->API_Request('goUploadLeads', [
+    'goAction' => 'goGetLeadsOfList',
+    'goListId' => (string) $listId,
+], false, 100);
+if (($output->result ?? '') !== 'success' || !is_array($output->data ?? null)) {
+    http_response_code(403);
+    exit;
+}
+foreach ($output->data as $value) {
+    echo ($value->phone_number ?? '') . ',';
+}

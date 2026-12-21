@@ -42,6 +42,10 @@
 		die();
 	}
 
+	if (empty($_SESSION['emergency_logout_csrf']) || !is_string($_SESSION['emergency_logout_csrf'])) {
+		$_SESSION['emergency_logout_csrf'] = bin2hex(random_bytes(32));
+	}
+
 	//proper user redirects
 	if($user->getUserRole() != CRM_DEFAULTS_USER_ROLE_ADMIN){
 		if($user->getUserRole() == CRM_DEFAULTS_USER_ROLE_AGENT){
@@ -1579,13 +1583,14 @@ function goGetModalUsernameValue(){
 			type: 'POST',
 		//	url: "./php/dashboard/API_EmergencyLogout.php",
 			url: "./php/EmergencyLogout.php",
-			data: {goUserAgent: goModalUsername},
+			data: {goUserAgent: goModalUsername, csrf_token: <?= json_encode($_SESSION['emergency_logout_csrf']) ?>},
 			cache: false,
 			success: function(data){
 				clear_agent_form();
 				sweetAlert("Emergency Logout",data, "warning");
 				$('#modal_view_agent_information').modal('hide');
-			}
+			},
+			error: function() { sweetAlert('Emergency Logout', 'Emergency logout failed', 'error'); }
 		});
 	});
 

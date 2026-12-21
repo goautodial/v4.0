@@ -2,19 +2,19 @@
 <?php
 	/**
 		The MIT License (MIT)
-		
+
 		Copyright (c) 2015 Ignacio Nieto Carvajal
-		
+
 		Permission is hereby granted, free of charge, to any person obtaining a copy
 		of this software and associated documentation files (the "Software"), to deal
 		in the Software without restriction, including without limitation the rights
 		to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 		copies of the Software, and to permit persons to whom the Software is
 		furnished to do so, subject to the following conditions:
-		
+
 		The above copyright notice and this permission notice shall be included in
 		all copies or substantial portions of the Software.
-		
+
 		THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 		IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 		FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -23,7 +23,7 @@
 		OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 		THE SOFTWARE.
 	*/
-	
+
 	require_once('./php/UIHandler.php');
 	require_once('./php/CRMDefaults.php');
     require_once('./php/LanguageHandler.php');
@@ -32,6 +32,10 @@
 	$ui = \creamy\UIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
+	// Security issue #10088 reported by Muhammad Subhan: https://goautodial.org/issues/10088
+	if (empty($_SESSION['issue10088_csrf']) || !is_string($_SESSION['issue10088_csrf'])) {
+		$_SESSION['issue10088_csrf'] = bin2hex(random_bytes(32));
+	}
 ?>
 <html>
     <head>
@@ -119,6 +123,7 @@
                                 </div><!-- /.box-header -->
                                 <!-- form start -->
                                 <form role="form" id="createuser" name="createuser" method="post" action="" enctype="multipart/form-data">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['issue10088_csrf'], ENT_QUOTES, 'UTF-8') ?>">
                                     <div class="box-body">
 	                                    <?php print $ui->getUserActivationEmailWarning(); ?>
 										<div class="form-group">
@@ -231,7 +236,7 @@
 		<script src="js/jquery.validate.min.js" type="text/javascript"></script>
 		<script type="text/javascript">
 			 $(document).ready(function() {
- 			 	/** 
+ 			 	/**
 				 * Creates a new user.
 			 	 */
 				$("#createuser").validate({
@@ -249,7 +254,7 @@
 							$("#resultmessage").html();
 							$("#resultmessage").hide();
 							var formData = new FormData(e);
-			
+
 							$.ajax({
 							  url: "./php/CreateUser.php",
 							  data: formData,
@@ -260,17 +265,17 @@
 									if (data == '<?php print CRM_DEFAULT_SUCCESS_RESPONSE; ?>') {
 										<?php print $ui->reloadLocationJS(); ?>
 									} else {
-										<?php 
+										<?php
 											$errorMsg = $ui->dismissableAlertWithMessage($lh->translationFor("unable_create_user"), false, true);
-											print $ui->fadingInMessageJS($errorMsg, "resultmessage"); 
+											print $ui->fadingInMessageJS($errorMsg, "resultmessage");
 										?>
 									}
 							    }
 							});
 						return false; //don't let the form refresh the page...
-					}					
+					}
 				});
-				
+
 				/**
 				 * Delete user.
 				 */
@@ -285,7 +290,7 @@
 						});
 					}
 				 });
-			
+
 				 /**
 				  * Edit user details
 				  */
@@ -296,7 +301,7 @@
 					$('body').append(form);  // This line is not necessary
 					$(form).submit();
 				 });
-			
+
 				 /**
 				  * Deactivate user
 				  */
@@ -308,7 +313,7 @@
 						else { alert ("<?php $lh->translateText("unable_set_user_status"); ?>"); }
 					});
 				 });
-			
+
 				 /**
 				  * Activate user
 				  */
@@ -320,7 +325,7 @@
 						else { alert ("<?php $lh->translateText("unable_set_user_status"); ?>"); }
 					});
 				 });
-			
+
 				 /**
 				  * Show change user password.
 				  */
@@ -331,10 +336,10 @@
 					$("change-password-admin-ok-button").show();
 					$("#changepasswordadminresult").html();
 					$("#changepasswordadminresult").hide();
-			
+
 					$("#change-password-admin-dialog-modal").modal('show');
 				 });
-			
+
 				 /**
 				  * Change user password from admin.
 				  */
@@ -349,7 +354,7 @@
 			   		},
 					submitHandler: function(e) {
 						$.post("./php/ChangePasswordAdmin.php", //post
-						$("#adminpasswordform").serialize(), 
+						$("#adminpasswordform").serialize(),
 							function(data){
 								//if message is sent
 								if (data == '<?php print CRM_DEFAULT_SUCCESS_RESPONSE; ?>') {
@@ -357,7 +362,7 @@
 									$("#changepasswordadminresult").fadeIn(); //show confirmation message
 									$("change-password-admin-ok-button").fadeOut();
 									$("#adminpasswordform")[0].reset();
-			
+
 								} else {
 									$("#changepasswordadminresult").html('<div class="alert alert-danger alert-dismissable"><i class="fa fa-ban"></i><button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button><b><?php $lh->translateText("oups"); ?></b> <?php $lh->translateText("unable_change_password"); ?>: '+ data);
 									$("#changepasswordadminresult").fadeIn(); //show confirmation message
@@ -366,7 +371,7 @@
 							});
 					}
 				 });
-			
+
 			});
 		</script>
 
