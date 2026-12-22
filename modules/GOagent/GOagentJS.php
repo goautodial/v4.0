@@ -6445,21 +6445,25 @@ function DispoSelectContent_create(taskDSgrp,taskDSstage) {
 }
 
 
+var dispo_submit_pending = false;
+
 function DispoSelectSubmit() {
+    if (dispo_submit_pending) { return; }
     if (VDCL_group_id.length > 1) {var group = VDCL_group_id;}
     else {var group = campaign;}
 
-    leaving_threeway = 0;
-    blind_transfer = 0;
-    CheckDEADcallON = 0;
-    currently_in_email = 0;
-    customer_3way_hangup_counter = 0;
-    customer_3way_hangup_counter_trigger = 0;
+    function resetDispoCallState() {
+        leaving_threeway = 0;
+        blind_transfer = 0;
+        CheckDEADcallON = 0;
+        currently_in_email = 0;
+        customer_3way_hangup_counter = 0;
+        customer_3way_hangup_counter_trigger = 0;
+        callchannel = '';
+        callserverip = '';
+        xferchannel = '';
+    }
     waiting_on_dispo = 1;
-    callchannel = '';
-    callserverip = '';
-    xferchannel = '';
-    var dispo_error = 0;
 
     toggleButton('DialWithCustomer', 'on');
     toggleButton('ParkCustomerDial', 'on');
@@ -6479,6 +6483,7 @@ function DispoSelectSubmit() {
         var regCBstatus = new RegExp(' ' + DispoChoice + ' ',"ig");
         //console.log((VARCBstatusesLIST.match(regCBstatus)), (DispoChoice.length > 0), scheduled_callbacks, (DispoChoice != 'CBHOLD'));
         if ((VARCBstatusesLIST.match(regCBstatus)) && (DispoChoice.length > 0) && (scheduled_callbacks > 0) && (DispoChoice != 'CBHOLD')) {
+            resetDispoCallState();
             // Change Calendar date
             var d = new Date();
             var currDate = new Date(serverdate.getFullYear(), serverdate.getMonth(), serverdate.getDate(), serverdate.getHours(), serverdate.getMinutes() + 15);
@@ -6536,6 +6541,7 @@ function DispoSelectSubmit() {
                 responsetype: 'json'
             };
 
+            dispo_submit_pending = true;
             $.ajax({
                 type: 'POST',
                 url: '<?=$goAPI?>/goAgent/goAPI.php',
@@ -6547,25 +6553,22 @@ function DispoSelectSubmit() {
                 }
             })
             .done(function (result) {
+                if (!result || result.result != 'success') {
+                    dispo_submit_pending = false;
+                    swal((result && result.message) || '<?=$lh->translationFor('dispo_leadid_not_valid')?>');
+                    return;
+                }
+
                 if (auto_dial_level < 1) {
-                    if (result.result == 'success') {
-                        agent_log_id = result.data.agent_log_id;
-                    } else {
-                        dispo_error++;
-                        swal('<?=$lh->translationFor('dispo_leadid_not_valid')?>');
-                    }
+                    agent_log_id = result.data.agent_log_id;
                 }
 
                 if (!!$.prototype.snackbar) {
-                    if (result.result == 'success') {
-                        $.snackbar({content: "<i class='fa fa-info-circle fa-lg text-success' aria-hidden='true'></i>&nbsp; " + result.message, timeout: 3000, htmlAllowed: true});
-                    } else {
-                        $.snackbar({content: "<i class='fa fa-exclamation-circle fa-lg text-warning' aria-hidden='true'></i>&nbsp; " + result.message, timeout: 3000, htmlAllowed: true});
-                    }
+                    $.snackbar({content: "<i class='fa fa-info-circle fa-lg text-success' aria-hidden='true'></i>&nbsp; " + result.message, timeout: 3000, htmlAllowed: true});
                 }
 
+                resetDispoCallState();
                 waiting_on_dispo = 0;
-            });
 
             //CLEAR ALL FORM VARIABLES
             $(".formMain input[name='lead_id']").val('');
@@ -6763,6 +6766,11 @@ function DispoSelectSubmit() {
                 //$("#inert_button").focus();
                 //$("#inert_button").blur();
             }
+                dispo_submit_pending = false;
+            }).fail(function () {
+                dispo_submit_pending = false;
+                swal('<?=$lh->translationFor('error')?>', 'Unable to confirm the disposition. Check the connection and verify the lead status before retrying.', 'error');
+            });
         }
     }
 }
