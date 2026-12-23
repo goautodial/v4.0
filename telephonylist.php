@@ -35,6 +35,9 @@
 	$api = \creamy\APIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
+	if (empty($_SESSION['dnc_csrf'])) {
+		$_SESSION['dnc_csrf'] = bin2hex(random_bytes(32));
+	}
 	if (empty($_SESSION['issue10091_csrf'])) {
 		$_SESSION['issue10091_csrf'] = bin2hex(random_bytes(32));
 	}
@@ -566,6 +569,7 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 	      </div>
 	      <div class="modal-body">
 			<form id="dnc_form">
+				<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['dnc_csrf'], ENT_QUOTES, 'UTF-8') ?>">
 				<input type="hidden" name="session_user" value="<?php echo $_SESSION['user'];?>">
 				<div class="form-group mt">
 					<label class="col-md-3 control-label"><?php $lh->translateText("list"); ?>:</label>
@@ -615,9 +619,9 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 	<script type="text/javascript">
 		$(document).ready(function() {
 			var list_create = <?php echo ($perm->list->list_create !== "N" ? 1 : 0 ) ?>;
-			var list_read 	= <?php echo ($perm->list->list_create !== "N" ? 1 : 0 ) ?>;
+			var list_read 	= <?php echo (($perm->list->list_read ?? 'N') === 'R' ? 1 : 0 ) ?>;
 			var list_update = <?php echo ($perm->list->list_create !== "N" ? 1 : 0 ) ?>;
-			var list_delete = <?php echo ($perm->list->list_delete !== "N" ? 1 : 0 ) ?>;
+			var list_delete = <?php echo (($perm->list->list_delete ?? 'N') === 'D' ? 1 : 0 ) ?>;
 			var list_upload = <?php echo ($perm->list->list_upload !== "N" ? 1 : 0 ) ?>;
 
 			if (list_create != 1) {
@@ -1019,15 +1023,23 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 
 				// DNC Submit
 				$(document).on('click','#submit_dnc',function() {
+					var stageDNC = $('#stageDNC option:selected').val();
+					var campaign = $('#campaign_id').val();
+					var globalDelete = campaign === '' || campaign === 'INTERNAL';
+					if (stageDNC === 'DELETE') {
+						if (!list_delete) {
+							swal('Deletion denied', 'You do not have permission to delete DNC entries.', 'error');
+							return;
+						}
+						if (!window.confirm(globalDelete ? 'Delete the entered numbers from the global DNC list?' : 'Delete the entered numbers from the DNC list for campaign ' + campaign + '?')) return;
+					}
 					$('#submit_dnc').text("<?php $lh->translateText("submitting"); ?>");
 					$('#submit_dnc').attr("disabled", true);
-					var stageDNC = $('#stageDNC option:selected').val();
-					console.log(stageDNC);
 					if ($('#phone_numbers').val() !== ''){
 						$.ajax({
 							url: "php/ActionDNC.php",
 							type: 'POST',
-							data: $('#dnc_form').serialize(),
+							data: $('#dnc_form').serialize() + (stageDNC === 'DELETE' && globalDelete ? '&confirm_global_delete=1' : ''),
 							//type: 'json',
 							success: function(data) {
 								console.log(data);
@@ -1050,6 +1062,10 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 									}
 								}
 
+							},
+							error: function() {
+								$('#submit_dnc').text("<?php $lh->translateText("submit"); ?>").attr('disabled', false);
+								swal('Request failed', 'The DNC request was denied or could not be completed.', 'error');
 							}
 						});
 					} else {
@@ -1065,7 +1081,9 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 			if (list_delete == 1) {
 				$(document).on('click','.delete-dnc',function() {
 					var phone_number = $(this).data('id');
-					var campaign = $(this).data('campaign');
+					var campaign = String($(this).data('campaign') || '');
+					var globalDelete = campaign === '' || campaign === 'INTERNAL';
+					if (!window.confirm(globalDelete ? 'Delete ' + phone_number + ' from the global DNC list?' : 'Delete ' + phone_number + ' from the DNC list for campaign ' + campaign + '?')) return;
 
 					$.ajax({
 						url: "php/ActionDNC.php",
@@ -1073,7 +1091,9 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 						data: {
 							phone_numbers : phone_number,
 							campaign_id : campaign,
-							stageDNC : "DELETE"
+							stageDNC : "DELETE",
+							csrf_token : $('#dnc_form [name="csrf_token"]').val(),
+							confirm_global_delete : globalDelete ? '1' : '0'
 						},
 						//type: 'json',
 						success: function(data) {
@@ -1094,6 +1114,9 @@ print $ui->calloutErrorMessage($lh->translationFor("you_dont_have_permission"));
 									sweetAlert("<?php echo $lh->translateText("oups"); ?>", "<?php echo $lh->translateText("dnc_do_not_exist"); ?>", "error");
 								}
 							}
+						},
+						error: function() {
+							swal('Request failed', 'The DNC request was denied or could not be completed.', 'error');
 						}
 					});
 				});
