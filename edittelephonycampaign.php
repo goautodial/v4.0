@@ -28,6 +28,11 @@
     require_once('./php/LanguageHandler.php');
     include('./php/Session.php');
 
+    // Security issue #10058 reported by Muhammad Subhan: https://goautodial.org/issues/10058
+    if (!is_string($_SESSION['issue10058_csrf'] ?? null) || $_SESSION['issue10058_csrf'] === '') {
+        $_SESSION['issue10058_csrf'] = bin2hex(random_bytes(32));
+    }
+
 	$ui = \creamy\UIHandler::getInstance();
 	$api = \creamy\APIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
@@ -3272,6 +3277,7 @@
 											type: 'POST',
 											data: {
 													campaign_id:campaign_id,
+													csrf_token: <?= json_encode($_SESSION['issue10058_csrf'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
 													google_sheet_id:google_sheet_id,
 													old_google_sheet_ids:old_google_sheet_ids
 											},
@@ -3330,6 +3336,7 @@
 												type: 'POST',
 												data: {
 														campaign_id:campaign_id,
+														csrf_token: <?= json_encode($_SESSION['issue10058_csrf'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
 														google_sheet_ids:google_sheet_ids,
 														selected_sheet_id:selected_sheet_id,
 														log_user: log_user,

@@ -19,8 +19,36 @@
  *  You should have received a copy of the GNU Affero General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+// Security issue #10058 reported by Muhammad Subhan: https://goautodial.org/issues/10058
+require_once(__DIR__ . '/SessionHandler.php');
+$session_class = new \creamy\SessionHandler();
+if (empty($_SESSION['username']) || empty($_SESSION['userid'])) {
+	http_response_code(401);
+	exit('0');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+	header('Allow: POST');
+	http_response_code(405);
+	exit('0');
+}
+if (!is_string($_SESSION['issue10058_csrf'] ?? null) || $_SESSION['issue10058_csrf'] === '' ||
+	!is_string($_POST['csrf_token'] ?? null) || !hash_equals($_SESSION['issue10058_csrf'], $_POST['csrf_token'])) {
+	http_response_code(403);
+	exit('0');
+}
 require_once(__DIR__ . '/APIHandler.php');
 $api = \creamy\APIHandler::getInstance();
+if (($_SESSION['userrole'] ?? null) !== CRM_DEFAULTS_USER_ROLE_ADMIN) {
+	try {
+		$permission = !empty($_SESSION['usergroup']) && isset($_SESSION['userrole']) ? $api->goGetPermissions('campaign') : null;
+	} catch (\Throwable $e) {
+		$permission = null;
+	}
+	if (($permission->campaign_update ?? null) !== 'U') {
+		http_response_code(403);
+		exit('0');
+	}
+}
 
 	$google_sheet_ids = explode(" ", ($_POST['old_google_sheet_ids'] ?? ''));
 
