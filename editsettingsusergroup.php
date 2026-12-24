@@ -2,9 +2,9 @@
 /**
  * @file 		editsettingsusergroups.php
  * @brief 		Modify Usergroup settings
- * @copyright 	Copyright (c) 2018 GOautodial Inc. 
+ * @copyright 	Copyright (c) 2018 GOautodial Inc.
  * @author     	Alexander Jim H. Abenoja <alex@goautodial.com>
- * @author		Demian Lizandro A. Biscocho <demian@goautodial.com> 
+ * @author		Demian Lizandro A. Biscocho <demian@goautodial.com>
  *
  * @par <b>License</b>:
  *  This program is free software: you can redistribute it and/or modify
@@ -48,8 +48,8 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
         <meta charset="UTF-8">
         <title><?php $lh->translateText('portal_title'); ?> - <?php $lh->translateText("edit_user_group"); ?></title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
-       	
-       	<?php print $ui->standardizedThemeCSS(); ?> 
+
+       	<?php print $ui->standardizedThemeCSS(); ?>
 
         <?php print $ui->creamyThemeCSS(); ?>
 
@@ -77,13 +77,13 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
                     <ol class="breadcrumb">
                         <li><a href="./index.php"><i class="fa fa-edit"></i> <?php $lh->translateText("home"); ?></a></li>
                         <li> <?php $lh->translateText("settings"); ?></li>
-                        <?php                       
+                        <?php
 							if(isset($usergroup_id)){
-						?>	
+						?>
 							<li><a href="./settingsusergroups.php"><?php $lh->translateText("User Groups"); ?></a></li>
                         <?php
 							}
-                        ?>	                    
+                        ?>
                         <li class="active"><?php $lh->translateText("modify"); ?></li>
                     </ol>
                 </section>
@@ -97,20 +97,23 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 						$output = $pageData['user_group'];
 
 						//echo "<pre>";
-						//var_dump($output);						
+						//var_dump($output);
 						if(isset($usergroup_id)) {
 							if ($output->result=="success") {
 							# Result was OK!
-					?>				
+					?>
                     <div class="panel-body">
 					<legend><?php echo $lh->translationFor("modify_user_group"); ?> : <u><?php echo $usergroup_id;?></u></legend>
-					
+
 						<form id="modifyvoicemail">
 							<input type="hidden" name="modifyid" value="<?php echo $usergroup_id;?>">
+							<?php if (!preg_match("/^(ADMIN|AGENTS)$/", $usergroup_id)) { ?>
+							<input type="hidden" name="voicemail_permissions_present" value="1">
+							<?php } ?>
 							<input type="hidden" name="log_user" value="<?php echo $_SESSION['user'];?>">
 							<input type="hidden" name="log_group" value="<?php echo $_SESSION['usergroup'];?>">
 							<input type="hidden" name="admin_viewable_groups" value="<?php echo $output->data->admin_viewable_groups;?>">
-						
+
 					<!-- Custom Tabs -->
 					<div role="tabpanel">
 					<!--<div class="nav-tabs-custom">-->
@@ -121,7 +124,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 						</ul>
 					   <!-- Tab panes-->
 					   <div class="tab-content">
-						
+
 							<!-- BASIC SETTINGS -->
 							<div id="tab_1" class="tab-pane fade in active">
 								<fieldset>
@@ -142,13 +145,13 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 												}else{
 													$forced_timeclock_login .= '<option value="N" > '.$lh->translationFor("go_no").' </option>';
 												}
-												
+
 												if($output->data->forced_timeclock_login == "Y"){
 													$forced_timeclock_login .= '<option value="Y" selected> '.$lh->translationFor("go_yes").' </option>';
 												}else{
 													$forced_timeclock_login .= '<option value="Y" > '.$lh->translationFor("go_yes").' </option>';
 												}
-					
+
 												if($output->data->forced_timeclock_login == "ADMIN_EXEMPT"){
 													$forced_timeclock_login .= '<option value="ADMIN_EXEMPT" selected> ADMIN EXEMPT </option>';
 												}else{
@@ -159,32 +162,32 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 											</select>
 										</div>
 									</div>
-							
+
 									<div class="form-group row">
 										<label for="shift_enforcement" class="col-sm-2 control-label"><?php $lh->translateText("shift_enforcement"); ?></label>
 										<div class="col-sm-10 mb">
 											<select class="form-control" id="shift_enforcement" name="shift_enforcement">
 												<?php
 													$shift_enforcement = NULL;
-					
+
 													if($output->data->shift_enforcement == "OFF" || $output->data->shift_enforcement == ""){
 														$shift_enforcement .= '<option value="OFF" selected> OFF </option>';
 													}else{
 														$shift_enforcement .= '<option value="OFF" > OFF </option>';
 													}
-													
+
 													if($output->data->shift_enforcement== "START"){
 														$shift_enforcement .= '<option value="START" selected> START </option>';
 													}else{
 														$shift_enforcement .= '<option value="START" > START </option>';
 													}
-													
+
 													if($output->data->shift_enforcement == "ALL"){
 														$shift_enforcement .= '<option value="ALL" selected> ALL </option>';
 													}else{
 														$shift_enforcement .= '<option value="ALL" > ALL </option>';
 													}
-													
+
 													echo $shift_enforcement;
 												?>
 											</select>
@@ -203,7 +206,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 														$group_level .= '<option value="'.$o.'"> '.$o.' </option>';
 													}
 												}
-					
+
 												echo $group_level;
 											?>
 											</select>
@@ -218,7 +221,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 									</div>-->
 								</fieldset>
 							</div><!-- tab 1 -->
-							
+
 							<div id="tab_2" class="tab-pane fade in">
 								<fieldset>
 									<div class="form-group mt row">
@@ -252,7 +255,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 									</div>-->
 								</fieldset>
 							</div><!-- tab 2 -->
-							
+
 							<!-- ADVANCE SETTINGS -->
 							<div id="tab_3" class="tab-pane fade in">
 								<fieldset>
@@ -260,10 +263,20 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 									$perms = json_decode(stripslashes($output->data->permissions));
 									//echo "<pre>";
 									//var_dump($perms);
-									if (is_null($perms) || is_null($perms->dashboard->dashboard_display)) {
+									if (!isset($perms->dashboard->dashboard_display)) {
 										$perms = json_decode('{"dashboard":{"dashboard_display":"N"},"user":{"user_create":"N","user_read":"N","user_update":"N","user_delete":"N"},"campaign":{"campaign_create":"N","campaign_read":"N","campaign_update":"N","campaign_delete":"N"},"disposition":{"disposition_create":"N","disposition_update":"N","disposition_delete":"N"},"pausecodes":{"pausecodes_create":"N","pausecodes_read":"N","pausecodes_update":"N","pausecodes_delete":"N"},"hotkeys":{"hotkeys_create":"N","hotkeys_read":"N","hotkeys_delete":"N"},"list":{"list_create":"N","list_read":"N","list_update":"N","list_delete":"N","list_upload":"N"},"customfields":{"customfields_create":"N","customfields_read":"N","customfields_update":"N","customfields_delete":"N"},"script":{"script_create":"N","script_read":"N","script_update":"N","script_delete":"N"},"inbound":{"inbound_create":"N","inbound_read":"N","inbound_update":"N","inbound_delete":"N"},"ivr":{"ivr_create":"N","ivr_read":"N","ivr_update":"N","ivr_delete":"N"},"did":{"did_create":"N","did_read":"N","did_update":"N","did_delete":"N"},"voicefiles":{"voicefiles_upload":"N","voicefiles_play":"N","voicefiles_download":"N"},"moh":{"moh_create":"N","moh_read":"N","moh_update":"N","moh_delete":"N"},"servers":{"servers_create":"N","servers_read":"N","servers_update":"N","servers_delete":"N"},"carriers":{"carriers_create":"N","carriers_read":"N","carriers_update":"N","carriers_delete":"N"},"reportsanalytics":{"reportsanalytics_statistical_display":"N","reportsanalytics_agent_time_display":"N","reportsanalytics_agent_performance_display":"N","reportsanalytics_dial_status_display":"N","reportsanalytics_agent_sales_display":"N","reportsanalytics_sales_tracker_display":"N","reportsanalytics_inbound_call_display":"N","reportsanalytics_export_call_display":"N"},"recordings":{"recordings_display":"N"},"support":{"support_display":"N"},"multi-tenant":{"tenant_create":"N","tenant_display":"N","tenant_update":"N","tenant_delete":"N","tenant_logs":"N","tenant_calltimes":"N","tenant_phones":"N","tenant_voicemails":"N"},"chat":{"chat_create":"N","chat_read":"N","chat_update":"N","chat_delete":"N"},"osticket":{"osticket_create":"N","osticket_read":"N","osticket_update":"N","osticket_delete":"N"}}');
 									}
-									
+
+									if (!isset($perms->voicemail) || !is_object($perms->voicemail)) {
+										$perms->voicemail = new stdClass();
+									}
+									foreach (['create', 'read', 'update', 'delete'] as $action) {
+										$key = 'voicemail_' . $action;
+										if (!isset($perms->voicemail->$key)) {
+											$perms->voicemail->$key = 'N';
+										}
+									}
+
 									$list_perms = '';
 									foreach ($perms as $type => $perm) {
 										$hiddenRow = '';
@@ -271,14 +284,14 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 										$list_perms .= '<div class="form-group row mt'.$hiddenRow.'">';
 										$list_perms .= '<label for="group_name" class="col-sm-4 control-label">'.$lh->translationFor($type).'</label>';
 										$list_perms .= '<div class="col-sm-8 mb">';
-										
+
 										foreach ($perm as $idx => $value) {
 											if (!preg_match("/^(moh_read)$/", $idx)) {
 												$checkThis = '';
 												if ($value !== 'N') { $checkThis = ' checked'; }
 												$disableThis = '';
 												if (preg_match("/^(ADMIN|AGENTS)$/", $usergroup_id)) { $disableThis = ' disabled'; }
-												
+
 												$defaultValue = 'Y';
 												$list_options = '';
 												$label = $idx;
@@ -291,7 +304,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 													if (preg_match("/_play/", $idx)) { $defaultValue = 'Y'; $label = 'Play'; }
 													if (preg_match("/_download/", $idx)) { $defaultValue = 'Y'; $label = 'Download'; }
 													$list_options = ' display: inline-block;';
-													
+
 													if ($type == 'multi-tenant' && !preg_match("/(_create|_display|_update|_delete)$/", $idx)) {
 														$list_options = '';
 													}
@@ -308,7 +321,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 								?>
 								</fieldset>
 							</div><!-- tab 2 -->
-	
+
 	<!-- FOOTER BUTTONS -->
 	<fieldset class="footer-buttons">
 		<div class="box-footer">
@@ -318,19 +331,19 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 		   </div>
 		</div>
 	</fieldset>
-	
+
 	</div><!-- end of tab content -->
 	                    	</div><!-- tab panel -->
 	                    </form>
 	<?php
-			
+
 		} else {
 		# An error occured
 			echo $output->result;
 		}
 	}
-		
-	?>	                    
+
+	?>
 	                </div><!-- body -->
 	            </div>
             </section>
@@ -340,21 +353,21 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 
         </div><!-- ./wrapper -->
 
-  		
-		
+
+
 		<!-- Modal Dialogs -->
-		<?php print $ui->standardizedThemeJS(); ?> 
+		<?php print $ui->standardizedThemeJS(); ?>
 		<?php include_once "./php/ModalPasswordDialogs.php" ?>
 
 		<script type="text/javascript">
 			$(document).ready(function() {
-				
+
 				// for cancelling
 				$(document).on('click', '#cancel', function(){
 					swal("<?php $lh->translateText("cancelled"); ?>", "<?php $lh->translateText("cancel_msg"); ?>", "error");
 				});
 
-				/** 
+				/**
 				 * Modifies a telephony list
 			 	 */
 				$("#modifyvoicemail").validate({
@@ -366,7 +379,7 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 							$("#resultmessage").html();
 							$("#resultmessage").fadeOut();
 							$.post("./php/ModifyUsergroup.php", //post
-							$("#modifyvoicemail").serialize(), 
+							$("#modifyvoicemail").serialize(),
 								function(data){
 									//if message is sent
 									//console.log($("#modifyvoicemail").serialize());
@@ -383,9 +396,9 @@ $pageData = $api->API_getEditSettingsUserGroupPageData($usergroup_id);
 									//
 								});
 						return false; //don't let the form refresh the page...
-					}					
+					}
 				});
-				
+
 				$("div.checkbox input[type='checkbox']").on('click', function() {
 					var thisID = $(this).attr('id');
 					if (/(_create|_update|_delete)$/.test(thisID)) {

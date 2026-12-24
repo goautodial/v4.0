@@ -2,9 +2,9 @@
 /**
  * @file 		editsettingsvoicemail.php
  * @brief 		Modify Voicemail settings
- * @copyright 	Copyright (c) 2018 GOautodial Inc. 
+ * @copyright 	Copyright (c) 2018 GOautodial Inc.
  * @author     	Alexander Jim H. Abenoja
- * @author		Demian Lizandro A. Biscocho 
+ * @author		Demian Lizandro A. Biscocho
  *
  * @par <b>License</b>:
  *  This program is free software: you can redistribute it and/or modify
@@ -31,12 +31,26 @@
 	$api = \creamy\APIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
+	// Security issue #10046 reported by Muhammad Subhan: https://goautodial.org/issues/10046
+	require_once('./php/VoicemailUpdateAuthorization.php');
+	if (empty($_SESSION['username']) || empty($_SESSION['userid']) || empty($_SESSION['user'])) {
+		http_response_code(401);
+		exit;
+	}
+	if (!canUpdateVoicemail($api)) {
+		http_response_code(403);
+		exit;
+	}
+	if (!is_string($_SESSION['issue10046_csrf'] ?? null) || $_SESSION['issue10046_csrf'] === '') {
+		$_SESSION['issue10046_csrf'] = bin2hex(random_bytes(32));
+	}
 
 $vmid = NULL;
-if (isset($_POST["vmid"])) {
+if (isset($_POST["vmid"]) && is_string($_POST["vmid"]) && $_POST["vmid"] !== '') {
 	$vmid = ($_POST["vmid"] ?? '');
 }else{
 	header("location: settingsvoicemails.php");
+	exit;
 }
 
 $pageData = $api->API_getEditSettingsVoicemailPageData($vmid);
@@ -50,8 +64,8 @@ $systemSetting = $pageData['system_setting'];
         <meta charset="UTF-8">
         <title><?php $lh->translateText('portal_title'); ?> - <?php $lh->translateText("edit_voice_mail"); ?></title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
-       	
-       	<?php print $ui->standardizedThemeCSS(); ?> 
+
+       	<?php print $ui->standardizedThemeCSS(); ?>
 
         <?php print $ui->creamyThemeCSS(); ?>
 
@@ -87,33 +101,32 @@ $systemSetting = $pageData['system_setting'];
                         <li> <?php $lh->translateText("settings"); ?></li>
                         <?php
 							if(isset($_POST["vmid"])){
-						?>	
+						?>
 							<li><a href="./settingsvoicemails.php"><?php $lh->translateText("Voicemail"); ?></a></li>
                         <?php
 							}
-                        ?>	                    
+                        ?>
                         <li class="active"><?php $lh->translateText("modify"); ?></li>
                     </ol>
                 </section>
 
-                
+
 					<!-- standard custom edition form -->
 					<?php
-						$errormessage = NULL;						
+						$errormessage = NULL;
 						if ($output->result=="success") {
 					?>
                 <!-- Main content -->
                 <section class="content">
 					<div class="panel panel-default">
-                    
+
                     <div class="panel-body">
-						<legend>MODIFY VOICEMAIL ID: <u><?php echo $output->data->voicemail_id;?></u></legend>
-	
+						<legend>MODIFY VOICEMAIL ID: <u><?php echo htmlspecialchars((string) $output->data->voicemail_id, ENT_QUOTES, 'UTF-8');?></u></legend>
+
 							<form id="modifyform">
-								<input type="hidden" name="modifyid" value="<?php echo $vmid;?>">
-								<input type="hidden" name="log_user" value="<?php echo $_SESSION['user'];?>" />
-								<input type="hidden" name="log_group" value="<?php echo $_SESSION['usergroup'];?>" />
-							
+								<input type="hidden" name="modifyid" value="<?php echo htmlspecialchars($vmid, ENT_QUOTES, 'UTF-8');?>">
+								<input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['issue10046_csrf'], ENT_QUOTES, 'UTF-8');?>">
+
 						<!-- Custom Tabs -->
 						<div role="tabpanel">
 						<!--<div class="nav-tabs-custom">-->
@@ -129,22 +142,22 @@ $systemSetting = $pageData['system_setting'];
 										<div class="form-group mt">
 											<label for="password" class="col-sm-3 control-label"><?php $lh->translateText("your_password"); ?></label>
 											<div class="col-sm-9 mb">
-												<input type="text" class="form-control" name="password" id="password" placeholder="Password" value="<?php echo $output->data->password;?>">
+												<input type="password" class="form-control" name="password" id="password" autocomplete="new-password" placeholder="Leave blank to keep current PIN">
 											</div>
 										</div>
 										<div class="form-group">
 											<label for="fullname" class="col-sm-3 control-label"><?php $lh->translateText("name"); ?></label>
 											<div class="col-sm-9 mb">
-												<input type="text" class="form-control" name="fullname" id="fullname" value="<?php echo $output->data->fullname;?>">
+												<input type="text" class="form-control" name="fullname" id="fullname" value="<?php echo htmlspecialchars((string) $output->data->fullname, ENT_QUOTES, 'UTF-8');?>">
 											</div>
 										</div>
 										<div class="form-group">
 											<label for="email" class="col-sm-3 control-label"><?php $lh->translateText("email"); ?></label>
 											<div class="col-sm-9 mb">
-												<input type="text" class="form-control" name="email" id="email" value="<?php echo $output->data->email;?>">
+												<input type="text" class="form-control" name="email" id="email" value="<?php echo htmlspecialchars((string) $output->data->email, ENT_QUOTES, 'UTF-8');?>">
 											</div>
 										</div>
-									
+
 										<div class="form-group">
 											<label for="active" class="col-sm-3 control-label"><?php $lh->translateText("active"); ?></label>
 											<div class="col-sm-9 mb">
@@ -156,7 +169,7 @@ $systemSetting = $pageData['system_setting'];
 													}else{
 														$active .= '<option value="Y" > '.$lh->translationFor("go_yes").' </option>';
 													}
-													
+
 													if($output->data->active == "N" || $output->data->active == NULL){
 														$active .= '<option value="N" selected> '.$lh->translationFor("go_no").' </option>';
 													}else{
@@ -178,7 +191,7 @@ $systemSetting = $pageData['system_setting'];
 													}else{
 														$delete_vm_after_email .= '<option value="Y" > '.$lh->translationFor("go_yes").' </option>';
 													}
-													
+
 													if($output->data->delete_vm_after_email == "N" || $output->data->delete_vm_after_email == NULL){
 														$delete_vm_after_email .= '<option value="N" selected>'.$lh->translationFor("go_no").'</option>';
 													}else{
@@ -189,7 +202,7 @@ $systemSetting = $pageData['system_setting'];
 												</select>
 											</div>
 										</div>
-										<?php 	
+										<?php
 											// Check if Voicemail Greeting is Enabled
 											$vg_system_value = $systemSetting->data->allow_voicemail_greeting;
 											if($vg_system_value){
@@ -222,19 +235,19 @@ $systemSetting = $pageData['system_setting'];
 												</div>
 											</div>
 										</div>
-										<?php 
+										<?php
 											}
-											// End of Voicemail Greeting 
+											// End of Voicemail Greeting
 										?>
 										<div class="form-group">
 											<label class="col-sm-3 control-label"><?php $lh->translateText("new_message"); ?></label>
 												<span style="padding-left:20px; font-size: 20;"><?php echo $output->data->messages;?></span>
-											
+
 										</div>
 										<div class="form-group">
 											<label class="col-sm-3 control-label"><?php $lh->translateText("old_message"); ?></label>
 												<span style="padding-left:20px; font-size: 20;"><?php echo $output->data->old_messages;?></span>
-											
+
 										</div>
 									</fieldset>
 								</div><!-- end tab1 -->
@@ -244,9 +257,9 @@ $systemSetting = $pageData['system_setting'];
 		                        <div class="box-footer">
 		                           <div class="col-sm-3 pull-right">
 											<a href="settingsvoicemails.php" type="button" id="cancel" class="btn btn-danger"><i class="fa fa-close"></i> <?php $lh->translateText("cancel"); ?></a>
-		                           	
+
 		                                	<button type="submit" class="btn btn-primary" id="modifyVoicemailOkButton" href=""> <span id="update_button"><i class="fa fa-check"></i> <?php $lh->translateText("update"); ?></span></button>
-										
+
 		                           </div>
 		                        </div>
 		                    </fieldset>
@@ -256,27 +269,27 @@ $systemSetting = $pageData['system_setting'];
 			       	</form>
 			       	</div><!-- body -->
                 </div>
-            </section>  	
+            </section>
 
 				<?php
-					}                    
+					}
 				?>
-					
+
 				<!-- /.content -->
             </aside><!-- /.right-side -->
 			<?php print $ui->getRightSidebar($user->getUserId(), $user->getUserName(), $user->getUserAvatar()); ?>
         </div><!-- ./wrapper -->
 
 		<!-- Modal Dialogs -->
-		<?php print $ui->standardizedThemeJS(); ?> 
+		<?php print $ui->standardizedThemeJS(); ?>
 		<?php include_once "./php/ModalPasswordDialogs.php" ?>
-		
+
 
 		<script type="text/javascript">
 			$(document).ready(function() {
 				$('.select').select2({ theme: 'bootstrap' });
 				$.fn.select2.defaults.set( "theme", "bootstrap" );
-				
+
 				// Voicemail greeting
 				$('.select_voicemail_greeting').hide();
 				$('.show_voicemail_greeting').on('click', function(event) {
@@ -293,20 +306,20 @@ $systemSetting = $pageData['system_setting'];
 					swal("<?php $lh->translateText("cancelled"); ?>", "<?php $lh->translateText("cancel_msg"); ?>", "error");
 				});
 
-				/** 
+				/**
 				 * Modifies a telephony list
 			 	 */
 				$("#modifyform").validate({
                 			submitHandler: function() {
 						//submit the form
-						
+
 							$('#update_button').html("<i class='fa fa-edit'></i> <?php $lh->translateText("updating"); ?>");
 							$('#modifyVoicemailOkButton').prop("disabled", true);
 
 							$("#resultmessage").html();
 							$("#resultmessage").fadeOut();
 							$.post("./php/ModifySettingsVoicemail.php", //post
-							$("#modifyform").serialize(), 
+							$("#modifyform").serialize(),
 								function(data){
 									//if message is sent
 									if (data == 1) {
@@ -320,12 +333,16 @@ $systemSetting = $pageData['system_setting'];
 										$('#modifyVoicemailOkButton').prop("disabled", false);
 									}
 									//
+								}).fail(function() {
+									sweetAlert("<?php $lh->translateText("oups"); ?>", "<?php $lh->translateText("something_went_wrong"); ?>", "error");
+									$('#update_button').html("<i class='fa fa-check'></i> <?php $lh->translateText("update"); ?>");
+									$('#modifyVoicemailOkButton').prop("disabled", false);
 								});
 						return false; //don't let the form refresh the page...
-					}					
+					}
 				});
-				
-				 
+
+
 			});
 		</script>
 

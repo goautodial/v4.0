@@ -22,13 +22,43 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-	require_once(__DIR__ . "/APIHandler.php");
-	$api 								= \creamy\APIHandler::getInstance();;
+// Security issue #10046 reported by Muhammad Subhan: https://goautodial.org/issues/10046
+require_once(__DIR__ . '/CRMDefaults.php');
+require_once(__DIR__ . '/SessionHandler.php');
+$session_class = new \creamy\SessionHandler();
+if (empty($_SESSION['username']) || empty($_SESSION['userid']) || empty($_SESSION['user'])) {
+	http_response_code(401);
+	exit;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+	header('Allow: POST');
+	http_response_code(405);
+	exit;
+}
+if (!is_string($_SESSION['issue10046_csrf'] ?? null) || $_SESSION['issue10046_csrf'] === '' ||
+	!is_string($_POST['csrf_token'] ?? null) || !hash_equals($_SESSION['issue10046_csrf'], $_POST['csrf_token'])) {
+	http_response_code(403);
+	exit;
+}
+require_once(__DIR__ . '/APIHandler.php');
+require_once(__DIR__ . '/VoicemailUpdateAuthorization.php');
+$api = \creamy\APIHandler::getInstance();
+if (!canUpdateVoicemail($api)) {
+	http_response_code(403);
+	exit;
+}
+foreach (['modifyid', 'password', 'fullname', 'email', 'active', 'delete_vm_after_email', 'voicemail_greeting'] as $field) {
+	if (isset($_POST[$field]) && !is_string($_POST[$field])) {
+		http_response_code(400);
+		exit;
+	}
+}
 
 	// check required fields
 	$validated 							= 1;
-	if (!isset($_POST["modifyid"])) {
-		$validated 						= 0;
+	if (!isset($_POST["modifyid"]) || $_POST["modifyid"] === '') {
+		http_response_code(400);
+		exit;
 	}
 
 	if ($validated === 1) {
