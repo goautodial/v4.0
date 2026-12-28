@@ -5,6 +5,7 @@
  * @copyright   Copyright (c) 2018 GOautodial Inc.
  * @author      Alexander Jim Abenoja
  * @author		Demian Lizandro A. Biscocho
+ * @author        Muhammad Subhan (security report #10043)
  *
  * @par <b>License</b>:
  *  This program is free software: you can redistribute it and/or modify
@@ -32,12 +33,25 @@
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
 
-$cid = NULL;
-if (isset($_POST["cid"])) {
-	$cid = ($_POST["cid"] ?? '');
+if (empty($_SESSION['username']) || empty($_SESSION['userid']) || !is_string($_SESSION['user'] ?? null) || $_SESSION['user'] === '' || !is_string($_SESSION['usergroup'] ?? null) || $_SESSION['usergroup'] === '') {
+	http_response_code(401);
+	exit;
 }
-
+$perm = $api->goGetPermissions('carriers');
+if (($_SESSION['userrole'] ?? null) !== CRM_DEFAULTS_USER_ROLE_ADMIN && (($perm->carriers_read ?? null) !== 'R' || ($perm->carriers_update ?? null) !== 'U')) {
+	http_response_code(403);
+	exit;
+}
+$cid = $_POST['cid'] ?? null;
+if (!is_string($cid) || $cid === '') {
+	http_response_code(400);
+	exit;
+}
 $pageData = $api->API_getEditSettingsCarrierPageData($cid);
+if (($pageData['carrier']->result ?? null) !== 'success') {
+	http_response_code(404);
+	exit;
+}
 
 ?>
 <html>
@@ -76,11 +90,11 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
                         <li> <?php $lh->translateText("settings"); ?></li>
                         <?php
 							if(isset($_POST["cid"])){
-						?>	
+						?>
 							<li><a href="./settingscarriers.php"><?php $lh->translateText("Carrier"); ?></a></li>
                         <?php
 							}
-                        ?>	                    
+                        ?>
                         <li class="active"><?php $lh->translateText("modify"); ?></li>
                     </ol>
                 </section>
@@ -91,23 +105,23 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 						<!-- standard custom edition form -->
 
 						<?php
-						$errormessage = NULL;						
-						
+						$errormessage = NULL;
+
 						if(isset($cid)) {
 							$output = $pageData['carrier'];
 							$servers = $pageData['servers'];
 							//echo "<pre>";
 							//var_dump($output->data->carrier_description);
-							if ($output->result=="success") {							
+							if ($output->result=="success") {
 						?>
 
-					<legend>MODIFY CARRIER ID : <u><?php echo $cid;?></u></legend>
-					
+					<legend>MODIFY CARRIER ID : <u><?php echo htmlspecialchars($cid, ENT_QUOTES, 'UTF-8');?></u></legend>
+
 						<form id="modifycarrier">
 							<input type="hidden" name="modifyid" value="<?php echo $cid;?>">
 							<input type="hidden" name="log_user" value="<?=$_SESSION['user']?>" />
 							<input type="hidden" name="log_group" value="<?=$_SESSION['usergroup']?>" />
-						
+
 					<!-- Custom Tabs -->
 					<div role="tabpanel">
 					<!--<div class="nav-tabs-custom">-->
@@ -240,15 +254,15 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 									</label>
 									<label class="col-sm-2 radio-inline c-radio" for="dtmf_1">
 										<input id="dtmf_1" type="radio" name="dtmf" value="RFC2833" checked>
-										<span class="fa fa-circle"></span> RFC2833   
+										<span class="fa fa-circle"></span> RFC2833
 									</label>
 									<label class="col-sm-2 radio-inline c-radio" for="dtmf_2">
 										<input id="dtmf_2" type="radio" name="dtmf" value="inband">
-										<span class="fa fa-circle"></span> Inband   
+										<span class="fa fa-circle"></span> Inband
 									</label>
 									<label class="col-sm-2 radio-inline c-radio" for="dtmf_3">
 										<input id="dtmf_3" type="radio" name="dtmf" value="custom">
-										<span class="fa fa-circle"></span> Custom      
+										<span class="fa fa-circle"></span> Custom
 									</label>
 									<span id="input_custom_dtmf" class="col-sm-4 mb" style="display:none;">
 										<input type="text" class="form-control" name="custom_dtmf" placeholder="Enter Custom DTMF" >
@@ -262,25 +276,25 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 								<select class="form-control" name="protocol" id="protocol">
 									<?php
 									   $protocol = NULL;
-								
+
 										if($output->data->protocol == "SIP"){
 											$protocol .= '<option value="SIP" selected> SIP </option>';
 										}else{
 											$protocol .= '<option value="SIP" > SIP </option>';
 										}
-										
+
 										if($output->data->protocol == "IAX2"){
 											$protocol .= '<option value="IAX2" selected> IAX2 </option>';
 										}else{
 											$protocol .= '<option value="IAX2" > IAX2 </option>';
 										}
-	
+
 													if($output->data->protocol == "Zap"){
 														$protocol .= '<option value="Zap" selected> Zap </option>';
 													}else{
 														$protocol .= '<option value="Zap" > Zap </option>';
 													}
-													
+
 													if($output->data->protocol == "EXTERNAL"){
 														$protocol .= '<option value="EXTERNAL" selected> EXTERNAL </option>';
 													}else{
@@ -318,7 +332,7 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 												}else{
 													$active .= '<option value="Y" > '.$lh->translationFor("go_yes").' </option>';
 												}
-												
+
 												if($output->data->active == "N" || $output->data->active == NULL){
 													$active .= '<option value="N" selected> '.$lh->translationFor("go_no").' </option>';
 												}else{
@@ -389,9 +403,9 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 								<div class="box-footer">
 								   <div class="col-sm-3 pull-right">
 											<a href="settingscarriers.php" type="button" class="btn btn-danger"><i class="fa fa-close"></i> <?php $lh->translateText("cancel"); ?> </a>
-									
+
 											<button type="submit" class="btn btn-primary" id="modifyCarrierOkButton" href=""> <span id="update_button"><i class="fa fa-check"></i> <?php $lh->translateText("update"); ?></span></button>
-										
+
 								   </div>
 								</div>
 							</fieldset>
@@ -404,16 +418,16 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
             </section>
 					<?php
 							}
-						}	
-                        
+						}
+
 					?>
-					
+
 				<!-- /.content -->
             </aside><!-- /.right-side -->
         </div><!-- ./wrapper -->
 
   		<?php print $ui->standardizedThemeJS();?>
-		
+
 		<!-- Modal Dialogs -->
 		<?php include_once "./php/ModalPasswordDialogs.php" ?>
 
@@ -421,8 +435,8 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 			$(document).ready(function() {
 				// initialize selec2
 				$('.select').select2({ theme: 'bootstrap' });
-				$.fn.select2.defaults.set( "theme", "bootstrap" );		
-				
+				$.fn.select2.defaults.set( "theme", "bootstrap" );
+
 			    /* on authorization change */
 				$('input[type=radio][name=authentication]').on('change', function() {
 				//  alert( this.value ); // or $(this).val()
@@ -452,14 +466,14 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 						$("#resultmessage").html();
 						$("#resultmessage").fadeOut();
 						$.post("./php/ModifyCarrier.php", //post
-						$("#modifycarrier").serialize(), 
+						$("#modifycarrier").serialize(),
 						function(data){
 							console.log(data);
 							//console.log($("#modifycarrier").serialize());
 							//if message is sent
 							$('#update_button').html("<i class='fa fa-check'></i> <?php $lh->translateText("update"); ?>");
 							$('#modifyCarrierOkButton').prop("disabled", false);
-							
+
 							if (data == 1) {
 								sweetAlert("<?php $lh->translateText("carrier_modify_success"); ?>", "<?php $lh->translateText("carrier_updated"); ?>", "success");
 								window.setTimeout(function(){location.reload()},2000);
@@ -469,8 +483,8 @@ $pageData = $api->API_getEditSettingsCarrierPageData($cid);
 							//
 						});
 					return false; //don't let the form refresh the page...
-				}					
-			});				
+				}
+			});
 		});
 		</script>
 

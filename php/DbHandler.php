@@ -95,6 +95,9 @@ class DbHandler {
             // User with same email already existed in the db
             return USER_ALREADY_EXISTED;
         } else {
+            if (!$this->licensedSeatAvailable($name, $role)) {
+                return USER_CREATE_FAILED;
+            }
             // Do not fall back to plaintext if the password storage mode cannot be read. Reported in #10088.
             $passwordSettings = $this->dbConnectorAsterisk->getOne("system_settings", "pass_hash_enabled");
             if (!isset($passwordSettings['pass_hash_enabled']) || !is_numeric($passwordSettings['pass_hash_enabled'])) {
@@ -153,6 +156,40 @@ class DbHandler {
 		$this->dbConnectorAsterisk->rollback();
                 return USER_CREATE_FAILED;
             }
+        }
+    }
+
+    private function licensedSeatAvailable($name, $role) {
+        $level = (is_int($role) || is_string($role)) ? filter_var($role, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) : false;
+        if ($level === false || !is_string($name)) return false;
+
+        try {
+            $setting = $this->dbConnector->where('setting', 'GO_licensed_seats')->getOne('settings', 'value');
+            if ($this->dbConnector->getLastError() !== '') return false;
+            if (is_array($setting)) {
+                $license = $setting['value'] ?? null;
+            } elseif ($setting === null || $setting === false) {
+                $config = [];
+                $licenseFile = __DIR__ . '/../goAPIv2/licensed-conf.php';
+                if (!is_file($licenseFile) || !is_readable($licenseFile)) return false;
+                include $licenseFile;
+                $license = $config['licensedSeats'] ?? null;
+            } else {
+                return false;
+            }
+            $limit = (is_int($license) || is_string($license)) ? filter_var($license, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) : false;
+            $count = $this->dbConnectorAsterisk
+                ->where('user', ['VDAD', 'VDCL', 'goAPI'], 'NOT IN')
+                ->where('user_level', 4, '!=')
+                ->getValue('vicidial_users', 'count(*)');
+            if ($this->dbConnectorAsterisk->getLastError() !== '') return false;
+            $count = (is_int($count) || is_string($count)) ? filter_var($count, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) : false;
+            if ($limit === false || $count === false) return false;
+
+            $excluded = $level === 4 || in_array(strtolower($name), ['vdad', 'vdcl', 'goapi'], true);
+            return $excluded || $limit === 0 || $count < $limit;
+        } catch (\Throwable $e) {
+            return false;
         }
     }
 

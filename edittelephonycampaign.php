@@ -347,10 +347,7 @@
 																	<?php for($i=0;$i<(isset($carriers->carrier_id) && is_countable($carriers->carrier_id) ? count($carriers->carrier_id) : 0);$i++) { ?>
 																		<?php
 																		if(!empty($carriers->carrier_id[$i])) {
-																			$prefixes = explode("\n", (string) ($carriers->dialplan_entry[$i] ?? ''));
-																			$prefix = explode(",", $prefixes[0]);
-																			$dial_prefix = substr(ltrim($prefix[0], "exten => _ "), 0, (strpos(".",$prefix[0]) - 1));
-																			$dial_prefix = str_replace("N", "", str_replace("X", "", $dial_prefix));
+																			$dial_prefix = (string) ($carriers->dial_prefix[$i] ?? '');
 																		?>
 																			<option value="<?php echo $dial_prefix; ?>" <?php if($campaign->data->dial_prefix == $dial_prefix) echo "selected";?>><?php echo $carriers->carrier_name[$i]; ?></option>
 																		<?php } ?>

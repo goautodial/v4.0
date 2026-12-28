@@ -74,12 +74,7 @@ for ($index = 0; $index < (isset($carriers->carrier_id) && is_countable($carrier
         continue;
     }
 
-    $dialplanEntries = explode("\n", (string) ($carriers->dialplan_entry[$index] ?? ''));
-    $prefixParts = explode(',', $dialplanEntries[0] ?? '');
-    $prefixPattern = ltrim($prefixParts[0] ?? '', 'exten => _ ');
-    $dotPosition = strpos($prefixPattern, '.');
-    $dialPrefix = $dotPosition === false ? $prefixPattern : substr($prefixPattern, 0, $dotPosition);
-    $dialPrefix = str_replace('N', '', str_replace('X', '', $dialPrefix));
+    $dialPrefix = (string) ($carriers->dial_prefix[$index] ?? '');
 
     if ($dialPrefix === '') {
         continue;

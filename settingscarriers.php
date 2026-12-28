@@ -6,6 +6,7 @@
  * @author      Alexander Jim Abenoja
  * @author		Demian Lizandro A. Biscocho
  * @author		Noel Umandap
+ * @author        Muhammad Subhan (security report #10043)
  *
  * @par <b>License</b>:
  *  This program is free software: you can redistribute it and/or modify
@@ -32,25 +33,27 @@
 	$api = \creamy\APIHandler::getInstance();
 	$lh = \creamy\LanguageHandler::getInstance();
 	$user = \creamy\CreamyUser::currentUser();
+	if (empty($_SESSION['username']) || empty($_SESSION['userid']) || !is_string($_SESSION['user'] ?? null) || $_SESSION['user'] === '' || !is_string($_SESSION['usergroup'] ?? null) || $_SESSION['usergroup'] === '') {
+		http_response_code(401);
+		exit;
+	}
+	$perm = $api->goGetPermissions('carriers');
+	if (($_SESSION['userrole'] ?? null) !== CRM_DEFAULTS_USER_ROLE_ADMIN && ($perm->carriers_read ?? null) !== 'R') {
+		http_response_code(403);
+		exit;
+	}
+	$perm = $perm ?? (object) ['carriers_read' => 'N', 'carriers_update' => 'N', 'carriers_delete' => 'N', 'carriers_create' => 'N'];
 	$pageData = $api->API_getSettingsCarriersPageData();
 	$carriers = $pageData['carriers'];
 	$user_groups = $pageData['user_groups'];
 	$servers = $pageData['servers'];
-	
-	//proper user redirects
-	if($user->getUserRole() != CRM_DEFAULTS_USER_ROLE_ADMIN){
-		if($user->getUserRole() == CRM_DEFAULTS_USER_ROLE_AGENT){
-			header("location: agent.php");
-		}
-	}	
-	
+
 	//$gopackage = $api->API_getGOPackage();
-	$perm = $api->goGetPermissions('carriers', $_SESSION['usergroup']);
-	
+
 	/*if( ($gopackage->show_carrier_settings === "N" || $gopackage->show_carrier_settings === NULL) && ($_SESSION['usergroup'] !== "ADMIN" && $_SESSION !== "goAPI") ){
 		header("location:index.php");
 	}*/
-	
+
 ?>
 <html>
     <head>
@@ -58,12 +61,12 @@
         <title><?php $lh->translateText('portal_title'); ?> - <?php $lh->translateText("carriers"); ?></title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
 
-        <?php 
-			print $ui->standardizedThemeCSS(); 
+        <?php
+			print $ui->standardizedThemeCSS();
 			print $ui->creamyThemeCSS();
 			print $ui->dataTablesTheme();
 		?>
-	
+
     	<!-- Wizard Form style -->
 		<link href="css/style.css" rel="stylesheet" type="text/css" />
     </head>
@@ -93,7 +96,7 @@
 
                 <!-- Main content -->
                 <section class="content">
-                <?php if ($perm->carriers_read !== 'N') { ?>
+                <?php if (($_SESSION['userrole'] ?? null) === CRM_DEFAULTS_USER_ROLE_ADMIN || ($perm->carriers_read ?? null) === 'R') { ?>
                     <div class="panel panel-default">
                         <div class="panel-body table" id="recording_table">
                             <legend><?php $lh->translateText("carriers"); ?></legend>
@@ -154,7 +157,7 @@
 								</div>
 							</div>
 						</fieldset>
-	
+
 				<!-- STEP 2 -->
 						<h4><?php $lh->translateText('set_chosen_carrier'); ?>
 							<br>
@@ -231,11 +234,11 @@ host=</textarea>
 											</label>
 											<label class="col-sm-4 radio-inline c-radio" for="auth_ip">
 												<input id="auth_ip" type="radio" name="authentication" value="auth_ip" checked>
-												<span class="fa fa-circle"></span><?php $lh->translateText('ip_based'); ?> 
+												<span class="fa fa-circle"></span><?php $lh->translateText('ip_based'); ?>
 											</label>
 											<label class="col-sm-4 radio-inline c-radio" for="auth_reg">
 												<input id="auth_reg" type="radio" name="authentication" value="auth_reg">
-												<span class="fa fa-circle"></span><?php $lh->translateText('registration'); ?> 
+												<span class="fa fa-circle"></span><?php $lh->translateText('registration'); ?>
 											</label>
 										</div>
 									</div>
@@ -289,11 +292,11 @@ host=</textarea>
 											</label>
 											<label class="col-sm-2 checkbox-inline c-checkbox" for="ulaw">
 												<input type="checkbox" id="ulaw" name="codecs[]" value="ULAW" checked>
-												<span class="fa fa-check"></span>ULAW 
+												<span class="fa fa-check"></span>ULAW
 											</label>
 											<label class="col-sm-2 checkbox-inline c-checkbox" for="alaw">
 												<input type="checkbox" id="alaw" name="codecs[]" value="ALAW">
-												<span class="fa fa-check"></span>ALAW 
+												<span class="fa fa-check"></span>ALAW
 											</label>
 											<label class="col-sm-2 checkbox-inline c-checkbox" for="g729">
 												<input type="checkbox" id="g729" name="codecs[]" value="G729">
@@ -319,7 +322,7 @@ host=</textarea>
 											</label>
 											<label class="col-sm-3 radio-inline c-radio" for="dtmf_3">
 												<input id="dtmf_3" type="radio" name="dtmf" value="custom">
-												<span class="fa fa-circle"></span>Custom  
+												<span class="fa fa-circle"></span>Custom
 											</label>
 										</div>
 									</div>
@@ -405,7 +408,7 @@ host=</textarea>
 											<?php
 												for($i=0;$i<(isset($carriers->carrier_id) && is_countable($carriers->carrier_id) ? count($carriers->carrier_id) : 0);$i++){
 											?>
-												<option value="<?php echo $carriers->carrier_id[$i];?>"><?php echo $carriers->carrier_id[$i].' - '.$carriers->carrier_name[$i].' - '.$carriers->server_ip[$i];?></option>
+												<option value="<?php echo htmlspecialchars((string) $carriers->carrier_id[$i], ENT_QUOTES, 'UTF-8');?>"><?php echo htmlspecialchars($carriers->carrier_id[$i].' - '.$carriers->carrier_name[$i].' - '.$carriers->server_ip[$i], ENT_QUOTES, 'UTF-8');?></option>
 											<?php
 												}
 											?>
@@ -447,7 +450,7 @@ host=</textarea>
 										  <span><?php $lh->translateText('justgo_title'); ?></span><br>
 										  <br>
 										  <span align="center" style="padding-left: 100px;">
-	
+
 										<p style="width: 90%; padding-left: 40px; line-height: 17px;" align="justify">	GoAutoDial Cloud Call Center is an easy to set up and easy to use, do it yourself (DIY) cloud based telephony solution for any type of organization in wherever country you conduct your sales, marketing, service and support activites. Designed for large enterprise-grade call center companies but priced to fit the budget of the Small Business Owner, GoAutoDial Cloud Call Center uses intuitive graphical user interfaces so that deployment is quick and hassle-free, among its dozens of hot features. </p><br>
 										<p style="width: 90%; padding-left: 40px; line-height: 17px;" align="justify">Using secure cloud infrastructures certified by international standards, GoAutoDial Cloud Call Center is a "Use Anywhere, Anytime" web app so that you can create more customers for life – in the office, at home or at the beach. </p>
 										  </span>
@@ -542,7 +545,7 @@ host=</textarea>
 										</div>
 										<div class="col-lg-12 pull-right">
 											<div class="boxviewnew form-control text-muted" style="height:250px;overflow-y:scroll; overflow-x:hidden; text-align: justify;">
-	
+
 											  <table cellpadding="0" cellspacing="0">
 													<tbody><tr>
 														<td><p style="font-size: 14px;">
@@ -555,7 +558,7 @@ host=</textarea>
 												  you affirmatively accept the following conditions.
 												  Continued use of the site and any of
 																		GoAutoDial's services constitute the affirmative agreement to these terms and conditions.                                                    <br>
-	
+
 																					GoAutoDial reserves the right to change the terms, conditions and notices under which the                                                    GoAutoDial sites and services are offered,including but not limited to the charges associated with the use of the                                                    GoAutoDialsites and services.
 															</p>
 														</td>
@@ -589,9 +592,9 @@ host=</textarea>
 													Call Times configuration
 													IVR – Basic configuration (one level only)
 													Basic tutorial for Campaign and Leads management.
-	
-	
-	
+
+
+
 																			</p></td></tr>
 													<tr><td><br><p style="font-size: 14px;">4.2.2.All advance configurations not listed above will be charged with the regular hourly support rate of $80 per hour. </p></td></tr>
 													<tr><td><br><p style="font-size: 14px;">4.2.3.We provide limited support and provide samples configurations for IP Phones/Softphones. It is the end users responsibility to properly configure their workstations and devices for use with GoAutoDial'sservices. </p></td></tr>
@@ -614,7 +617,7 @@ host=</textarea>
 													<tr><td><p style="font-size: 14px;">9.1. In no event shall GoAutoDial, Inc.be liable to any party for any direct, indirect, incidental, special, exemplary or consequential damages of any type whatsoever related to or arising from this website or any use of this website, or any site or resource linked to, referenced, or access throught this website, or for the use or downloading of, or access to, any materials, information, products, or services, including withouth limitation, any lost profits, business interruption, lost savings or loss of programs or other data, even if  GoAutoDial, Inc.is expressly advised of the possiblity of such damages. </p></td></tr>
 													<tr><td><br><b><p style="font-size: 14px;">10. Call Compliance</p></b></td></tr>
 													<tr><td><p style="font-size: 14px;">10.1. GoAutoDial has full USA, UK and Canada regulatory compliance. Customer fully understands that it is their responsibility to follow these regulations. Failure to do so may result in immediate account suspension and/or disconnection.</p></td></tr>
-	
+
 																	  </tbody></table>
 																  </div>
 										</div>
@@ -673,9 +676,9 @@ host=</textarea>
 
 			$(document).ready(function() {
 				$('#carriers').dataTable();
-				
+
 				/* init wizards */
-				var form = $("#create_form"); // init user form wizard 
+				var form = $("#create_form"); // init user form wizard
 				form.validate({
 					errorPlacement: function errorPlacement(error, element) { element.after(error); }
 				});
@@ -685,7 +688,7 @@ host=</textarea>
 					transitionEffect: "slideLeft",
 					onStepChanging: function (event, currentIndex, newIndex)
 					{
-						
+
 						var carrier_type = document.getElementById('carrier_type').value;
 
 						if(carrier_type == "manual" || carrier_type == "copy"){
@@ -715,11 +718,11 @@ host=</textarea>
 						}else{
 							$('.justgo_div').hide();
 						}
-						
+
 						if (currentIndex > newIndex) {
 							return true;
 						}
-						
+
 						// Clean up if user went backward before
 						if (currentIndex < newIndex)
 						{
@@ -727,7 +730,7 @@ host=</textarea>
 							$(".body:eq(" + newIndex + ") label.error", form).remove();
 							$(".body:eq(" + newIndex + ") .error", form).removeClass("error");
 						}
-	
+
 						form.validate().settings.ignore = ":disabled,:hidden";
 						return form.valid();
 					},
@@ -738,7 +741,7 @@ host=</textarea>
 					onFinished: function (){
 						$('#finish').text("<?php $lh->translateText("loading"); ?>");
 						$('#finish').attr("disabled", true);
-	
+
 						// Submit form via ajax
 						$.ajax({
 							url: "./php/AddCarrier.php",
@@ -749,7 +752,7 @@ host=</textarea>
 								console.log($("#create_form").serialize());
 								$('#finish').text("<?php $lh->translateText("submit"); ?>");
 								$('#finish').attr("disabled", false);
-								
+
 								if (data == 1) {
 									swal({	title: "<?php $lh->translateText("success"); ?>",
 											text: "<?php $lh->translateText("add_carriers_success"); ?>",
@@ -763,7 +766,7 @@ host=</textarea>
 						});
 					}
 				});
-				
+
 				/* on authorization change */
 				$('input[type=radio][name=authentication]').on('change', function() {
 				//  alert( this.value ); // or $(this).val()
@@ -786,7 +789,7 @@ host=</textarea>
 						$('#input_custom_dtmf').hide();
 					}
 				});
-				
+
 				 /* on protocol select */
 				$('#protocol').on('change', function() {
 					if(this.value == "CUSTOM") {
@@ -799,7 +802,7 @@ host=</textarea>
 						$('.registration_div').show();
 					}
 				});
-				
+
 				/**
 				  * Edit user details
 				 */
@@ -812,7 +815,7 @@ host=</textarea>
 					$('body').append(form);  // This line is not necessary
 					$(form).submit();
 				 });
-				
+
 				$(document).on('click','.delete-carrier',function() {
 					var id = $(this).attr('data-id');
 					var log_user = '<?=$_SESSION['user']?>';
@@ -856,7 +859,7 @@ host=</textarea>
                     );
 
 				});
-				
+
 				// disable special characters on Carrier ID
 				$('#carrier_id').bind('keypress', function (event) {
 					var regex = new RegExp("^[a-zA-Z0-9]+$");
@@ -866,7 +869,7 @@ host=</textarea>
 					   return false;
 					}
 				});
-				
+
 				//input mask
 					$("[data-mask]").inputmask();
 			});
